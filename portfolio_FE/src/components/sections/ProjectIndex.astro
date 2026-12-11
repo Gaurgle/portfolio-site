@@ -1,0 +1,41 @@
+---
+import { projects } from "../../data/projects";
+const topics = [
+    { title: "Agents & workflow", names: ["Relay","askz","glanze","notez"] },
+    { title: "Devices & audio", names: ["airwavez","noiz-kmp","Audio Watermarking"] },
+    { title: "Terminal tools", names: ["codez","repoz","stdz","zalary"] },
+    { title: "Systems & web", names: ["syncz","spaze","Studio Tools","This Site"] },
+];
+const archive = projects.filter(p => !p.featured);
+---
+<section class="index" aria-labelledby="archive-title" data-lens>
+    <h2 id="archive-title">Project index</h2>
+    <div class="topics">
+        {topics.map(topic => <details name="project-topic">
+            <summary>{topic.title}<span aria-hidden="true">+</span></summary>
+            <ul>{archive.filter(p => topic.names.includes(p.projectTitle)).map(p => <li>
+                <h3>{p.link && p.link !== "#" ? <a href={p.link}>{p.projectTitle} ↗</a> : p.projectTitle}</h3>
+                <p>{p.description}</p>
+                {p.image && <div class="shots">{(Array.isArray(p.image) ? p.image : [p.image]).map((src,i) =>
+                    <a href={src} aria-label={`Open ${p.projectTitle} screenshot ${i+1}`}>
+                        <img src={src} loading="lazy" alt={p.mockup ? "Interface mockup" : `${p.projectTitle} screenshot`}/>
+                    </a>)}</div>}
+            </li>)}</ul>
+        </details>)}
+    </div>
+</section>
+<style>
+    .index {width:min(58rem,100%);margin:0 auto;padding-block:2rem;}
+    h2 {font-size:clamp(1.7rem,3.8vw,3rem);letter-spacing:-.05em;margin-bottom:1rem;}
+    .topics {border-top:1px solid #627080;}
+    details {border-bottom:1px solid #4b5663;}
+    summary {display:flex;justify-content:space-between;align-items:center;padding:1rem 0;cursor:pointer;font-size:clamp(1.15rem,2vw,1.6rem);list-style:none;}
+    summary::-webkit-details-marker {display:none;}
+    summary span {font:1.25rem ui-monospace,monospace;color:#c0cfde;transition:transform .25s;}
+    details[open] summary span {transform:rotate(45deg);}
+    ul {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:1.75rem;padding:1rem 0 2rem;}
+    h3 {font-weight:650;}
+    p {color:#ced6df;line-height:1.5;margin-top:.35rem;}
+    .shots {display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.7rem;}
+    .shots img {width:4.2rem;height:2.8rem;object-fit:cover;border:1px solid #53606d;}
+</style>

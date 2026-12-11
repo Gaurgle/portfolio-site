@@ -1,155 +1,162 @@
 export const projects = [
   /* ============================ featured ============================ */
   {
-    projectTitle: "Bluetooth Test App",
-    description:
-      "An Android workbench for inspecting Bluetooth LE devices and testing how they behave. Engineers can explore services, read LE Audio capabilities, and write repeatable tests in Lua without changing the app.",
-    tags: ["Kotlin", "Jetpack Compose", "BLE", "Lua", "MVVM"],
-    image: ["/pictures/ble-app-1.webp", "/pictures/ble-app-2.webp"],
-    link: "#",
-    featured: true,
-    featuredOrder: 1,
-    details: {
-      long:
-        "Built at Sigma Connectivity for engineers testing Bluetooth devices. The app brings device discovery, GATT inspection, live data, and scripted tests into one place. I designed the Lua API so testers could define their own sequences, and implemented LE Audio capability parsing to make the device's advertised audio support readable.",
-      highlights: [
-        "Write new tests without a new app release",
-        "Inspect services and read live device data",
-        "Decode LE Audio capabilities",
-        "Run repeatable Lua test sequences"
-      ],
-    },
-  },
-  {
     projectTitle: "Bluetooth Test Platform",
     description:
-      "A shared view of devices, test scripts, and results from the Bluetooth Test App. Follow a running test in the browser and return to its results afterwards.",
-    tags: ["Kotlin", "Ktor", "PostgreSQL", "Docker", "Svelte", "TypeScript"],
+      "An Android workbench and web dashboard for testing Bluetooth LE devices, with test sequences written in Lua.",
+    tags: ["Kotlin", "Compose", "BLE", "LE Audio", "Lua", "Ktor", "PostgreSQL", "Svelte"],
     image: [
+      "/pictures/ble-app-1.webp",
+      "/pictures/ble-app-2.webp",
       "/pictures/wtp-1.webp",
       "/pictures/wtp-2.webp",
       "/pictures/wtp-3.webp",
     ],
     link: "#",
     featured: true,
-    featuredOrder: 2,
+    featuredOrder: 1,
     details: {
       long:
-        "The platform keeps sessions and results together, links scripts to devices, and lets engineers follow progress from a web dashboard. I worked on the Ktor backend and Svelte interface, with PostgreSQL for test history and server-sent events for live updates.",
+        "Built at Sigma Connectivity. The Android app finds devices, walks their GATT tables, decodes LE Audio capabilities and runs scripted tests. I designed the Lua API, so testers write new sequences without a new app release. A Ktor backend keeps scripts, devices and results together, and a Svelte dashboard follows a run live over server-sent events.",
       highlights: [
-        "Follow test activity from the browser",
-        "Keep results linked to devices and sessions",
-        "Manage and assign test scripts",
-        "Revisit results after a run"
+        "Lua test sequences, no app release needed",
+        "LE Audio capability decoding",
+        "Live runs in the browser",
       ],
     },
   },
   {
-    projectTitle: "Studio Tools",
+    projectTitle: "fleetz",
     description:
-      "Kotlin tools and service integrations for IMRSV Music that make information easier to find and cut down repetitive production work. I build them as part of running the studio's IT.",
-    tags: ["Kotlin", "API integrations", "Automation", "Internal tools"],
-    image: "/pictures/release-pipeline.webp",
-    link: "#",
-    wip: true,
-    // The screenshot is a mockup, not the live tool.
-    mockup: true,
+      "A live terminal dashboard for every repository on every machine: what's behind, what's dirty, which PRs are open, which CI runs failed.",
+    tags: ["Rust", "ratatui", "tokio", "GitHub API", "Git"],
+    image: "/pictures/fleetz.webp",
+    link: "https://github.com/Gaurgle/fleetz",
+    demo: "fleetz",
+    featured: true,
+    featuredOrder: 2,
+    details: {
+      long:
+        "I work across many repos and several machines, often with coding agents running in them. fleetz shows the whole fleet at once and acts on it: fetch, prune branches, rerun CI, open lazygit. It spaces its polls to last out GitHub's hourly rate limit, and it fetches without file contents, with a watchdog that kills a stalled fetch.",
+      highlights: [
+        "Polls on GitHub's rate-limit budget",
+        "Commit graph ported from lazygit",
+        "v0.7, used every day",
+      ],
+    },
+  },
+  {
+    projectTitle: "noiz",
+    description:
+      "Noise in your terminal: white, pink or brown, synthesised live, with binaural tones and rain on top.",
+    tags: ["Rust", "cpal", "ratatui", "DSP"],
+    image: "/pictures/noiz.webp",
+    link: "https://github.com/Gaurgle/noiz",
+    demo: "noiz",
     featured: true,
     featuredOrder: 3,
     details: {
       long:
-        "The tools connect to the systems the studio already uses. Some services are running today; the production-automation tooling is still being developed.",
+        "Every layer is synthesised on the audio thread and crossfades over a second and a half, so nothing ever clicks. Rain recordings become seamless loops at startup: trimmed, resampled to the device, joined with an equal-power crossfade. The demo here runs a Web Audio copy of the engine. Pick a sound.",
       highlights: [
-        "Integrations with the studio's existing tools",
-        "Automation of repetitive production work",
-        "Scheduled jobs and internal services",
-        "Some services live, more in development"
+        "Real-time synthesis on the audio callback",
+        "Seamless loops built at startup",
+        "A timer that fades out and signs off in Morse",
       ],
     },
   },
   {
-    projectTitle: "Audio Watermarking",
+    projectTitle: "beatz",
     description:
-      "Experimental watermarking for tracing copies of unreleased music. The aim is to identify which copy a recording came from, even after processing, without changing what a listener hears.",
-    tags: ["DSP", "Psychoacoustics", "JUCE / C++"],
-    image: [
-      "/pictures/wm-1.webp",
-      "/pictures/wm-2.webp",
-    ],
+      "A heartbeat monitor for the terminal. One light per service or machine, and it never shows a green it can't vouch for.",
+    tags: ["Rust", "ratatui", "Tailscale", "AWS", "Monitoring"],
+    image: null,
     link: "#",
+    demo: "beatz",
     wip: true,
     featured: true,
     featuredOrder: 4,
     details: {
       long:
-        "Once an audio file has been shared, a filename or metadata tag can disappear. This project explores putting an identifier in the sound itself, with a different mark for each recipient. I defined the threat model, signal design, and psychoacoustic requirements; coding agents implement the C++/JUCE application. Recovery after trimming and compression remains part of the research.",
+        "beatz reads healthchecks.io, status pages, machines over Tailscale and SSH, and storage metrics from CloudWatch. A stale source dims and says since when, instead of staying green. It signs its own AWS requests with a key that can read metrics and nothing else.",
       highlights: [
-        "Recipient-specific identifiers carried in the audio",
-        "Embedding strength guided by the sound",
-        "Listening and recovery tests",
-        "Experimental leak-tracing application"
+        "Stale is never green",
+        "Hand-rolled SigV4 with a metrics-only key",
+        "Works without colour, through letters and shapes",
+      ],
+    },
+  },
+  {
+    projectTitle: "pinz",
+    description:
+      "A corkboard in the terminal. Pan, zoom and move notes around; boards sync through your own Git repository.",
+    tags: ["Rust", "ratatui", "Git"],
+    image: "/pictures/pinz.webp",
+    link: "https://github.com/Gaurgle/pinz",
+    demo: "pinz",
+    featured: true,
+    featuredOrder: 5,
+    details: {
+      long:
+        "A terminal can't zoom smoothly, so pinz has a ladder instead: clusters, titles, previews, the full note. Each rung draws notes differently. The core has no UI, so the same board also runs inside a desktop app. Drag the notes in the demo.",
+      highlights: [
+        "Four-rung zoom ladder",
+        "Git-backed sync with guarded recovery",
+        "brew install Gaurgle/tap/pinz",
       ],
     },
   },
 
   /* =========================== more projects =========================== */
   {
-    projectTitle: "airwavez",
+    projectTitle: "Relay",
     description:
-      "Design work on tools for running Auracast in practice: checking broadcasts, mapping their coverage, and managing shared audio in a venue.",
-    tags: ["LE Audio", "Auracast", "System design"],
+      "How I run coding agents: a lead hands tickets to worker and reviewer agents, with a handoff file as the baton. fleetz, notez and beatz are built this way.",
+    tags: ["Agentic development", "Claude Code", "Workflow"],
+    image: null,
+    link: "#",
+  },
+  {
+    projectTitle: "Audio Watermarking",
+    description:
+      "Experimental leak tracing: a different identifier hidden in each recipient's copy of a recording, meant to survive trimming and compression without being heard.",
+    tags: ["DSP", "Psychoacoustics", "Security", "JUCE / C++"],
+    image: ["/pictures/wm-1.webp", "/pictures/wm-2.webp"],
+    link: "#",
+    wip: true,
+  },
+  {
+    projectTitle: "askz",
+    description:
+      "A local LLM agent that answers team-status questions from a project board through read-only tools, with guest access that redacts names. An eval suite keeps it honest.",
+    tags: ["Kotlin", "Ollama", "Tool calling", "Evals"],
     image: null,
     link: "#",
     wip: true,
   },
   {
-    projectTitle: "noiz-kmp",
+    projectTitle: "syncz",
     description:
-      "Exploring a touch-controlled soundscape: move a single control to change the character of the sound. An Android prototype with a Rust audio engine that plays noiz's noise and binaural tones.",
-    tags: ["Kotlin Multiplatform", "Compose", "Rust", "UniFFI", "Android", "DSP"],
+      "Watches shared config repos across machines and flags incoming changes without merging them. CLI plus a macOS menu-bar app.",
+    tags: ["Rust", "Swift", "Git", "macOS"],
     image: null,
     link: "#",
     wip: true,
   },
   {
-    projectTitle: "fleetz",
+    projectTitle: "glanze",
     description:
-      "Keep track of work spread across repositories and machines. A live terminal dashboard for uncommitted changes, incoming commits, pull requests, and CI, with branches and worktrees close at hand.",
-    tags: ["Rust", "ratatui", "GitHub API", "TUI", "Git"],
-    image: "/pictures/fleetz.webp",
+      "A menu-bar light for each running coding agent, so you see which one needs you without checking every terminal.",
+    tags: ["Swift", "macOS", "Claude Code hooks"],
+    image: null,
     link: "#",
-  },
-  {
-    projectTitle: "repoz",
-    description:
-      "One command that shows which repositories need pulling, which have unpushed commits, and where you've left unfinished changes, so you can pick up where you left off on another machine.",
-    tags: ["Bash", "GitHub CLI", "jq", "Git"],
-    image: "/pictures/repoz.webp",
-    link: "https://github.com/Gaurgle/repoz",
-  },
-  {
-    projectTitle: "noiz",
-    description:
-      "Noise in your terminal. White, pink, or brown noise synthesised live, with optional binaural tones and rain on top. Set a timer and leave it playing while you work.",
-    tags: ["Rust", "cpal", "ratatui", "DSP", "Audio"],
-    image: "/pictures/noiz.webp",
-    link: "https://github.com/Gaurgle/noiz",
-    details: {
-      long:
-        "A small noise generator that stays in the terminal. White, pink, and brown noise are synthesised live, with binaural tones and rain recordings as optional layers, each adjusted on its own. A timer fades it out when you're done.",
-      highlights: [
-        "White, pink, and brown noise, synthesised live",
-        "Independently adjustable layers",
-        "Optional binaural tones and rain recordings",
-        "Timed playback with a fade-out"
-      ],
-    },
+    wip: true,
   },
   {
     projectTitle: "notez",
     description:
-      "Keep notes close to a project without making every note part of its repository. Private notes, shared notes, scratch work, and todos, searchable from the terminal and portable across machines.",
-    tags: ["Rust", "CLI", "TUI", "Local-first"],
+      "Notes and todos kept next to a project without committing them to it. Private, shared and scratch notes, searchable from the terminal.",
+    tags: ["Rust", "CLI", "Local-first"],
     image: [
       "/pictures/notez-local.webp",
       "/pictures/notez-global.webp",
@@ -157,74 +164,82 @@ export const projects = [
       "/pictures/todoz-global.webp",
     ],
     link: "https://github.com/Gaurgle/notez",
-    details: {
-      long:
-        "I wanted project notes without having to choose between scattering them everywhere and committing everything to the repo. notez separates private, shared, scratch, and global notes, then brings them into one searchable view. It also includes a todo manager. The same core supports epoz, its companion desktop app.",
-      highlights: [
-        "Private notes stay outside shared project repos",
-        "Search across projects and note locations",
-        "Todos with tags and subtasks",
-        "Portable between machines"
-      ],
-    },
   },
   {
-    projectTitle: "stdz",
+    projectTitle: "codez",
     description:
-      "A terminal reference for Kotlin functions and Android concepts: searchable signatures, examples, and common mistakes, as quick command-line answers or an interactive reference to browse.",
-    tags: ["Rust", "ratatui", "Kotlin", "CLI", "TUI"],
-    image: "/pictures/stdz.webp",
-    link: "#",
+      "Look up any status or error code from the terminal: HTTP, exit codes, git, Docker, errno, and BLE HCI and ATT errors.",
+    tags: ["Rust", "CLI", "TUI"],
+    image: null,
+    link: "https://github.com/Gaurgle/codez",
   },
   {
-    projectTitle: "pinz",
+    projectTitle: "noiz-kmp",
     description:
-      "A corkboard for the terminal. Move ideas and todos around, zoom out to see the groups, or zoom in to edit a note. Boards live in your own Git repository and can travel between machines.",
-    tags: ["Rust", "ratatui", "TUI"],
-    image: "/pictures/pinz.webp",
-    link: "#",
-  },
-  {
-    projectTitle: "zalary",
-    description:
-      "A terminal calculator for comparing Swedish employment and consulting scenarios. Work backwards from a salary, take-home amount, or invoice to see how taxes, company costs, and working hours relate.",
-    tags: ["Rust", "ratatui", "TUI"],
-    image: "/pictures/zalary.webp",
+      "noiz on a phone: one blob you touch to shape the sound. The Rust engine sits behind a C API and plays through Kotlin Multiplatform.",
+    tags: ["Rust", "Kotlin Multiplatform", "Compose", "Android", "FFI"],
+    image: null,
     link: "#",
     wip: true,
   },
   {
+    projectTitle: "airwavez",
+    description:
+      "Design work on tools for running Auracast in practice: checking broadcasts, mapping coverage, and sharing audio in a venue.",
+    tags: ["LE Audio", "Auracast", "nRF5340", "System design"],
+    image: null,
+    link: "#",
+    wip: true,
+  },
+  {
+    projectTitle: "zalary",
+    description:
+      "Swedish salary maths in the terminal. Work backwards from a salary, take-home or invoice; income tax computed exactly to the 2026 tables.",
+    tags: ["Rust", "ratatui"],
+    image: "/pictures/zalary.webp",
+    link: "#",
+  },
+  {
+    projectTitle: "repoz",
+    description:
+      "One command that shows which repos need pulling, which have unpushed commits, and where you left unfinished work.",
+    tags: ["Bash", "GitHub CLI", "jq"],
+    image: "/pictures/repoz.webp",
+    link: "https://github.com/Gaurgle/repoz",
+  },
+  {
     projectTitle: "spaze",
     description:
-      "A self-hosted chat experiment for people who work in the terminal. The prototype supports live conversations; the broader idea is to keep project discussion, notes, and todos together.",
-    tags: ["Rust", "ratatui", "SQLite", "TUI"],
+      "Self-hosted team chat for the terminal, organised around projects. Messages are signed per device with Ed25519.",
+    tags: ["Rust", "WebSocket", "SQLite", "TUI"],
     image: null,
     wip: true,
     link: "https://github.com/Gaurgle/spaze",
   },
   {
-    projectTitle: "glanze",
+    projectTitle: "stdz",
     description:
-      "See which coding agents are working and which need your attention, without checking each terminal. A macOS menu-bar app, starting with Claude Code. Early development.",
-    tags: ["Swift", "macOS"],
-    image: null,
-    wip: true,
+      "A terminal reference for Kotlin and Android: searchable signatures, examples and common mistakes.",
+    tags: ["Rust", "ratatui", "Kotlin"],
+    image: "/pictures/stdz.webp",
     link: "#",
   },
   {
-    projectTitle: "Support Tools",
+    projectTitle: "Studio Tools",
     description:
-      "An early business exploration of Swedish-language customer support for online shops, using existing chatbot services. Demo-stage work on the offer and setup.",
-    tags: ["AI", "SaaS", "Business"],
-    image: null,
+      "Kotlin tools and service integrations at IMRSV that cut repetitive work. Some run in production; more are in development.",
+    tags: ["Kotlin", "API integrations", "Automation"],
+    image: "/pictures/release-pipeline.webp",
     link: "#",
     wip: true,
+    // The screenshot is a mockup, not the live tool.
+    mockup: true,
   },
   {
     projectTitle: "This Site",
     description:
-      "An experiment in making a page feel like a place. A WebGL sky, light, and scroll-driven motion built around the work you're reading. Astro and React underneath; a small terminal hidden inside.",
-    tags: ["Astro", "React", "Tailwind", "Kotlin", "Spring Boot", "Docker"],
+      "A WebGL sky, light and scroll-driven motion around the work. Astro and React underneath; a small terminal hidden inside.",
+    tags: ["Astro", "React", "WebGL2", "Tailwind"],
     image: [
       "/pictures/portfolio-1.webp",
       "/pictures/portfolio-2.webp",

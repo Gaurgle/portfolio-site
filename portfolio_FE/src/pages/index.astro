@@ -6,8 +6,16 @@ import JourneySection from "../components/sections/JourneySection.astro";
 import ContactPanel from "../components/sections/ContactPanel.astro";
 import FeaturedShowcase from "../components/sections/FeaturedShowcase.astro";
 import TechMarquee from "../components/TechMarquee.tsx";
-import ProjectsGrid from "../components/ProjectsGrid.tsx";
+import ProjectIndex from "../components/sections/ProjectIndex.astro";
 import { ROOS, ROOS_OUTLINE } from "../data/roos";
+
+/** The hero line: four slots, each cycling through related fields. */
+const heroSlots = [
+    ["Android", "Kotlin", "Backend"],
+    ["Bluetooth LE", "LE Audio", "Networking"],
+    ["Rust", "TUI", "CLI tools"],
+    ["Security", "Agents", "Audio DSP"],
+];
 
 // The mark is rendered three times: itself, its reflection on the ground
 // line it rises through on arrival (global.css, .hero-mark-ground), and its
@@ -79,8 +87,22 @@ import { ROOS, ROOS_OUTLINE } from "../data/roos";
         <!-- The loading screen fades the tagline in as a unit (its own
              opacity belongs to the scrubbed dissolve). -->
         <div class="hero-lines flex flex-col items-center">
-        <!-- Separate words let the glitch shift them independently. -->
-        <p class="hero-tagline text-xs min-[360px]:text-sm sm:text-base md:text-lg text-zinc-200 whitespace-nowrap -mt-2"><span class="hero-tag" style="--glitch-direction: -1">Developer</span> <span class="text-zinc-500">·</span> <span class="hero-tag" style="--glitch-direction: 0.7">Kotlin</span> <span class="text-zinc-500">·</span> <span class="hero-tag" style="--glitch-direction: -0.6">Android</span> <span class="text-zinc-500">·</span> <span class="hero-tag" style="--glitch-direction: 1">Stockholm</span></p>
+        <!-- Separate words let the glitch shift them independently. Each
+             slot cycles through related fields (global.css, .hero-word):
+             the words share one grid cell, so the line never reflows. -->
+        <p class="hero-tagline text-xs min-[360px]:text-sm sm:text-base md:text-lg text-zinc-200 whitespace-nowrap -mt-2">
+            {heroSlots.map((words, slot) => (
+                <>
+                    {slot > 0 && <span class="text-zinc-500"> · </span>}
+                    <span class="hero-tag" style={`--glitch-direction: ${[-1, 0.7, -0.6, 1][slot]}; --slot: ${slot}`}>
+                        <span class="sr-only">{words.join(", ")}</span>
+                        {words.map((word, i) => (
+                            <span class="hero-word" aria-hidden="true" style={`--word: ${i}`}>{word}</span>
+                        ))}
+                    </span>
+                </>
+            ))}
+        </p>
         </div>
 
         </div>
@@ -125,10 +147,7 @@ import { ROOS, ROOS_OUTLINE } from "../data/roos";
              nearly a screen tall and its last row must fit. -->
         <div data-hold="0.4" data-hold-at="0.09" class="more-projects-stage relative z-10 mt-10 md:mt-[6vh] lg:-mt-[30vh]">
             <div data-hold-content>
-                <h3 class="section-head text-2xl md:text-3xl text-white/90 select-none mb-10">
-                    More projects
-                </h3>
-                <ProjectsGrid client:load />
+                <ProjectIndex />
             </div>
         </div>
     </section>
@@ -145,22 +164,16 @@ import { ROOS, ROOS_OUTLINE } from "../data/roos";
 <script>
     import { projects } from "../data/projects";
 
-    /** Black before ROOS rises, in milliseconds (half a second of the bare
-     *  outline, then its one-second fill): at least the floor, and
-     *  until the sky's shaders are compiled and the fonts have landed, so
-     *  the rise never shares the GPU or its glyphs with that work. The
-     *  ceiling is for a browser where the sky never reports in (no WebGL). */
-    /** Reduced motion keeps no artificial floors: the screen stands only as
-     *  long as the page actually needs. */
-    const STILL = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const BLACK_FLOOR = STILL ? 0 : 1000;
+    /** Black before ROOS rises stands only as long as the page needs: until
+     *  the fonts have landed, the sky's shaders are compiled, and the GPU
+     *  draws steady frames (gpuSettled). A warm cache skips the black
+     *  almost at once. The ceiling is for a browser where the sky never
+     *  reports in (no WebGL) or never settles. */
     const BLACK_CEILING = 2500;
-    /** From the start of the sweep until the world may fade in: the sweep,
-     *  the reflection's lag and a beat with the mark standing (global.css). */
-    const RISE_FLOOR = STILL ? 0 : 2300;
-    /** Longest the loading screen may stand in all, for a failed island or
-     *  a picture that never arrives. */
-    const LOADING_CEILING = 5000;
+    /** Frames in a row the GPU must draw on time before the rise may run:
+     *  a compile or upload that stalls a frame restarts the count. */
+    const STEADY_FRAMES = 4;
+    const STEADY_FRAME_MS = 26;
     /** How long the world takes to fade in around ROOS (global.css). */
     const REVEAL = 1400;
     /** A visitor who scrolls during the loading screen skips the rest of
@@ -171,6 +184,23 @@ import { ROOS, ROOS_OUTLINE } from "../data/roos";
     const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
     const once = (target: EventTarget, name: string) =>
         new Promise((done) => target.addEventListener(name, done, { once: true }));
+    /** Resolves once the browser has drawn STEADY_FRAMES frames in a row,
+     *  each within STEADY_FRAME_MS of the last. Shader compiles and texture
+     *  uploads that the driver defers past the first draw show up here as
+     *  long frames, so this is the real "the sky is warm" signal. */
+    const gpuSettled = () =>
+        new Promise<void>((done) => {
+            const deadline = performance.now() + BLACK_CEILING;
+            let previous = 0;
+            let steady = 0;
+            const tick = (now: number) => {
+                steady = previous && now - previous < STEADY_FRAME_MS ? steady + 1 : 0;
+                previous = now;
+                if (steady >= STEADY_FRAMES || now >= deadline) done();
+                else requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+        });
     /** Fetches and decodes one picture into the browser's cache, so the lazy
      *  img that asks for it later paints at once. Never rejects: a missing
      *  picture must not hold the loading screen. */
@@ -185,11 +215,9 @@ import { ROOS, ROOS_OUTLINE } from "../data/roos";
     const pictures = (p: (typeof projects)[number]) =>
         (Array.isArray(p.image) ? p.image : [p.image])
             .filter((src): src is string => typeof src === "string");
-    /** The featured cards are the first pictures on the way down, so they are
-     *  buffered under the loading screen. Everything after them is warmed in
-     *  the background once the world has faded in. */
+    /** Warm images after the first screen appears. Give featured shots priority. */
     const featuredPictures = projects
-        .filter((p) => p.featured)
+        .filter((p) => p.featured && !("demo" in p))
         .map((p) => pictures(p)[0])
         .filter((src): src is string => typeof src === "string");
     const laterPictures = projects
@@ -234,79 +262,25 @@ import { ROOS, ROOS_OUTLINE } from "../data/roos";
     document.addEventListener("astro:page-load", () => {
         const root = document.documentElement;
         if (!root.classList.contains("is-loading")) return;
-        let skipRequested = false;
-        const releaseScroll = holdScroll(() => {
-            if (skipRequested) return;
-            skipRequested = true;
-            skip();
-        });
-        // One listener: the event fires once, so it is awaited once and
-        // shared by both gates below.
+        const releaseScroll = holdScroll(() => root.classList.add("is-skipping"));
         const skyReady = once(document, "sky:ready");
-        // Islands drop their ssr attribute once hydrated, so only the ones
-        // still pending are waited on.
-        const hydrated = Array.from(document.querySelectorAll("astro-island[ssr]"))
-            .map((island) => once(island, "astro:hydrate"));
-        // Gate one: black until the rise can run undisturbed. The entrance
-        // animations stand paused on their first frame until is-rising.
-        const black = Promise.race([
-            Promise.all([document.fonts.ready, skyReady, wait(BLACK_FLOOR)]),
+        // Only first-screen work may hold the scroll lock. Offscreen demos
+        // hydrate when scrolled into view. The mark rises during the reveal.
+        const prepared = Promise.race([
+            Promise.all([document.fonts.ready, skyReady.then(gpuSettled)]),
             wait(BLACK_CEILING),
         ]);
-        const risen = black.then(() => {
-            root.classList.add("is-rising");
-            return wait(RISE_FLOOR);
-        });
-        // Everything the first scroll needs: the sky, the fonts, the
-        // islands and the first pictures. Only the mark's rise is theatre.
-        const prepared = Promise.all([
-            black,
-            document.readyState === "complete" ? null : once(window, "load"),
-            ...hydrated,
-            ...featuredPictures.map((src) => warm(src, "high")),
-        ]);
-        // Gate two: the world fades in once the mark stands and the page is
-        // prepared.
-        const ready = Promise.all([risen, prepared]);
-
-        let lifted = false;
-        const lift = (fade: number) => {
-            if (lifted) return;
-            lifted = true;
+        prepared.then(() => {
             releaseScroll();
             root.classList.add("is-rising", "is-revealing");
             root.classList.remove("is-loading");
+            const fade = root.classList.contains("is-skipping") ? SKIP : REVEAL;
             setTimeout(() => {
                 root.classList.remove("is-revealing", "is-rising", "is-skipping");
+                featuredPictures.forEach((src) => warm(src, "high"));
                 laterPictures.forEach((src) => warm(src, "low"));
             }, fade);
-        };
-        Promise.race([ready, wait(LOADING_CEILING)]).then(() => lift(REVEAL));
-
-        /** The first wheel, swipe or scroll key skips ahead, as soon as the
-         *  page is prepared (at once, if it already is): the rise runs to its
-         *  end state at speed instead of jumping there, and the world
-         *  cross-fades in quickly. */
-        function skip() {
-            Promise.race([prepared, wait(LOADING_CEILING)]).then(() => {
-                if (lifted) return;
-                root.classList.add("is-rising", "is-skipping");
-                const home = document.getElementById("home");
-                const flash = document.getElementById("arrival-flash");
-                for (const animation of document.getAnimations()) {
-                    const target = (animation.effect as KeyframeEffect | null)?.target;
-                    if (!(target instanceof Element)) continue;
-                    if (!home?.contains(target) && target !== flash) continue;
-                    if (animation.playState !== "running") continue;
-                    const end = Number(animation.effect?.getComputedTiming().endTime);
-                    const remaining = end - Number(animation.currentTime ?? 0);
-                    if (Number.isFinite(remaining) && remaining > SKIP) {
-                        animation.playbackRate = remaining / SKIP;
-                    }
-                }
-                lift(SKIP);
-            });
-        }
+        });
     });
 
     document.addEventListener("astro:page-load", () => {

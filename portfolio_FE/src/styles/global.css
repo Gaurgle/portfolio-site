@@ -208,12 +208,8 @@ html.is-loading .hero-mark-ghost-fill {
     background: rgba(255, 250, 240, .045);
 }
 html.is-rising #arrival-flash {
-    /* Started with the sweep and the resolve, no delay: its peak is the
-       moment the fill completes and the haze is gone (50% of their 1.4s
-       clock, 0.7s, see roos-resolve), the one anchor all three share.
-       Its own clock is longer only so the fade-out can run 3s: it ends
-       exactly as is-rising is dropped (index.astro, 3.7s). */
-    animation: arrival-flash 3.7s linear both;
+    /* The flash and the world finish their fade together. */
+    animation: arrival-flash 1.4s linear both;
 }
 /* The rise tracks the fill: from the sweep's first frame the screen
    brightens with the mark, slowly at first and steeply at the end (the
@@ -224,7 +220,7 @@ html.is-rising #arrival-flash {
         opacity: 0;
         animation-timing-function: cubic-bezier(.9, 0, 1, .2);
     }
-    16.9% {
+    45% {
         opacity: 1;
         animation-timing-function: linear;
     }
@@ -985,6 +981,46 @@ html.lenis, html.lenis body { height: auto; }
     display: inline-block;
     animation: hero-text-jitter 1s steps(1, end) both paused;
     animation-delay: calc(var(--scrub, 0) * -1s);
+}
+/* The hero line's slots: every word of a slot sits in one grid cell (no
+   reflow, the slot is as wide as its widest word), and each holds the
+   light for a third of the cycle. The hand-over is a short cross-fade
+   with a chromatic split, the same fringe the line breaks into on scroll. */
+.hero-tag {
+    display: inline-grid;
+    justify-items: center;
+}
+.hero-word {
+    grid-area: 1 / 1;
+    animation: hero-word 10.8s linear infinite both;
+    animation-delay: calc(var(--word) * -3.6s + var(--slot) * 0.9s - 10.8s);
+}
+@keyframes hero-word {
+    0% {
+        opacity: 0;
+        text-shadow: -5px 0 2px rgb(70 190 255 / 0.8), 5px 0 2px rgb(255 70 90 / 0.7);
+        animation-timing-function: cubic-bezier(.2, .7, .3, 1);
+    }
+    4% {
+        opacity: 1;
+        text-shadow: var(--halo);
+    }
+    29.3% {
+        opacity: 1;
+        text-shadow: var(--halo);
+        animation-timing-function: cubic-bezier(.7, 0, .8, .3);
+    }
+    33.33%, 100% {
+        opacity: 0;
+        text-shadow: 5px 0 2px rgb(70 190 255 / 0.8), -5px 0 2px rgb(255 70 90 / 0.7);
+    }
+}
+html.reduced-motion .hero-word {
+    animation: none;
+    opacity: 0;
+}
+html.reduced-motion .hero-word:first-of-type {
+    opacity: 1;
 }
 @keyframes hero-text-jitter {
     0%, 16%, 20%, 26%, 40%, 100% { transform: translate(0, 0); }
@@ -1754,11 +1790,26 @@ html.lenis, html.lenis body { height: auto; }
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
-    opacity: calc(1 + var(--ahead) * 1.2 - var(--passed) * 1.5);
+    /* A soft edge of light passes over the stop: it reads in from the
+       left as the stop arrives and out the same way as it leaves, scrubbed
+       by the scroll (--f), so nothing slides and nothing simply fades.
+       Edges at --sweep-in and --sweep-out, in % of the box. */
+    --sweep-in: calc((1 + max(-1, var(--ahead))) * 135% - 35%);
+    --sweep-out: calc(min(1, var(--passed)) * 135% - 35%);
+    -webkit-mask-image: var(--sweep);
+    mask-image: var(--sweep);
     /* Fades change the story without moving its heading off the baseline. */
     transform: none;
     pointer-events: none;
-    will-change: opacity;
+}
+/* The mask gradient shared by every swept element. */
+.beam-stop,
+.sweep {
+    --sweep: linear-gradient(100deg,
+        transparent var(--sweep-out),
+        #000 calc(var(--sweep-out) + 35%),
+        #000 var(--sweep-in),
+        transparent calc(var(--sweep-in) + 35%));
 }
 .beam-stop.is-active {
     pointer-events: auto;
@@ -2037,7 +2088,15 @@ html.lenis, html.lenis body { height: auto; }
     .hscroll-pin .featured-card {
         --ahead: min(0, var(--f, -1));
         --passed: max(0, var(--f, -1));
-        opacity: calc(1 + var(--ahead) * 1.2 - var(--passed) * 1.5);
+        --sweep-in: calc((1 + max(-1, var(--ahead))) * 135% - 35%);
+        --sweep-out: calc(min(1, var(--passed)) * 135% - 35%);
+        --sweep: linear-gradient(100deg,
+            transparent var(--sweep-out),
+            #000 calc(var(--sweep-out) + 35%),
+            #000 var(--sweep-in),
+            transparent calc(var(--sweep-in) + 35%));
+        -webkit-mask-image: var(--sweep);
+        mask-image: var(--sweep);
         transform: none;
         pointer-events: none;
     }
@@ -2045,6 +2104,8 @@ html.lenis, html.lenis body { height: auto; }
         pointer-events: auto;
     }
     html.reduced-motion .hscroll-pin .featured-card {
+        -webkit-mask-image: none;
+        mask-image: none;
         opacity: 1;
         transform: none;
         pointer-events: auto;
@@ -2053,6 +2114,8 @@ html.lenis, html.lenis body { height: auto; }
 /* Reduced motion lays the milestones out in flow (layoutStatic): all of
    them present, none in flight. */
 html.reduced-motion .beam-stop {
+    -webkit-mask-image: none;
+    mask-image: none;
     opacity: 1;
     transform: none;
     pointer-events: auto;

@@ -8,6 +8,7 @@
  * flies through in depth like the journey (the engine's focus stack).
  */
 import { projects } from "../../data/projects";
+import ProjectDemo from "../demos/ProjectDemo";
 import ChapterMark from "./ChapterMark.astro";
 import { imageSize } from "../../data/imageSizes";
 
@@ -41,7 +42,11 @@ const allImages = (p: (typeof projects)[number]) =>
                 <div class="featured-card" data-spotlight data-stack-card
                      style={`--f: ${i === 0 ? 0 : -1}`}>
                     <div class="edit-card h-full">
-                        {firstImage(p) ? (
+                        {p.demo ? (
+                            <div class="edit-media edit-demo">
+                                <ProjectDemo kind={p.demo} client:visible />
+                            </div>
+                        ) : firstImage(p) ? (
                             <div class="edit-media">
                                 <button type="button"
                                         class="flex h-full w-full items-center cursor-zoom-in"
@@ -88,6 +93,7 @@ const allImages = (p: (typeof projects)[number]) =>
                                         </p>
                                         {p.wip && <span class="wip-note ml-auto shrink-0">In progress</span>}
                                     </div>
+                                    {p.demo && <a class="text-link inline-block text-sm mr-3" href={`/projects/${p.demo}/`}>How it works</a>}
                                     {p.link && p.link !== "#" && (
                                         <a href={p.link} target="_blank" rel="noopener noreferrer"
                                            class="text-link inline-block text-sm">
