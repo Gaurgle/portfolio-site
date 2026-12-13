@@ -1,265 +1,221 @@
 ---
-/**
- * Featured projects as a pinned strip (desktop): the chapter mark shares
- * the opening with the first project, then yields as it expands. Each project
- * leaves left as the next arrives, and the last one exits as the listing
- * below climbs in (smoothScroll.ts measureShowcases drives all transforms).
- * Projects have no surface, so nothing piles. On mobile the same markup
- * flies through in depth like the journey (the engine's focus stack).
- */
 import { projects } from "../../data/projects";
+import BlockTitle from "./BlockTitle.astro";
 import ProjectDemo from "../demos/ProjectDemo";
-import ChapterMark from "./ChapterMark.astro";
-import { imageSize } from "../../data/imageSizes";
-
-const featured = projects
-    .filter((p) => p.featured)
-    .sort((a, b) => (a.featuredOrder ?? 99) - (b.featuredOrder ?? 99));
-const firstImage = (p: (typeof projects)[number]) =>
-    Array.isArray(p.image) ? p.image[0] : p.image;
-// Every shot of a project, so the lightbox can page through them all
-const allImages = (p: (typeof projects)[number]) =>
-    (Array.isArray(p.image) ? p.image : [p.image]).filter(Boolean) as string[];
+const screens = [
+    { src:"/pictures/wtp-1.webp", alt:"Web dashboard for Bluetooth test runs", width:2568, height:1714 },
+    { src:"/pictures/ble-app-2.webp", alt:"Device inspection on Android", width:608, height:981 },
+];
+const selected = projects.filter(p => p.featured).sort((a,b) => a.featuredOrder! - b.featuredOrder!);
 ---
-
-<div data-hscroll data-hscroll-mode="strip" data-cardstack data-stack-mode="focus" class="hscroll-pin relative">
-    <div class="hscroll-viewport">
-        <!-- The first project is already visible beneath the chapter title. -->
-        <div class="project-intro hidden lg:block">
-            <div data-cover-content class="will-change-transform">
-                <ChapterMark line1="Things" line2="I’ve" line3="built" />
+<section id="projects" class="work-section" data-section="projects" aria-label="Selected work">
+    <div class="instruments">
+        <div class="selection" data-lens>
+            <BlockTitle id="work-title" word="WORK" label="Selected work" />
+            <div class="picks" role="tablist" aria-label="Projects">
+                {selected.map(({demo,slug,projectTitle}, i) => (
+                    <button id={`pick-${i}`} data-app={demo || slug} role="tab" aria-controls={`work-${i}`}
+                            tabindex={i ? -1 : 0} aria-selected={i === 0}>
+                        <span>{slug === "bluetooth" ? "Bluetooth LE" : projectTitle}</span>
+                    </button>
+                ))}
             </div>
         </div>
-
-        <!-- Mobile: compact chapter header sharing the pinned screen with
-             the deck (the mark is slimmed via .hscroll-pin .chapter-mark) -->
-        <div class="lg:hidden px-4 pb-5 text-center">
-            <ChapterMark line1="Things" line2="I’ve" line3="built" />
-        </div>
-
-        <div data-hscroll-track class="relative z-10 px-4" style="--deck-n: 0">
-            {featured.map((p, i) => (
-                <div class="featured-card" data-spotlight data-stack-card
-                     style={`--f: ${i === 0 ? 0 : -1}`}>
-                    <div class="edit-card h-full">
-                        {p.demo ? (
-                            <div class="edit-media edit-demo">
-                                <ProjectDemo kind={p.demo} client:visible />
-                            </div>
-                        ) : firstImage(p) ? (
-                            <div class="edit-media">
-                                <button type="button"
-                                        class="flex h-full w-full items-center cursor-zoom-in"
-                                        aria-label={`Open ${p.projectTitle} screenshots`}
-                                        data-lightbox
-                                        data-images={JSON.stringify(allImages(p))}
-                                        data-title={p.projectTitle}>
-                                    {"mockup" in p ? (
-                                        <span class="shot-frame" style={`--shot-ratio: ${imageSize(firstImage(p)!).width ?? 16} / ${imageSize(firstImage(p)!).height ?? 9}`}>
-                                            <img src={firstImage(p)} {...imageSize(firstImage(p)!)} alt={`${p.projectTitle} screenshot`} loading="lazy" decoding="async"
-                                                 class="h-full w-full object-contain transition-all duration-500 cursor-zoom-in" />
-                                            <span class="wip-note wip-note-over absolute top-2 right-2">Mockup</span>
-                                        </span>
-                                    ) : (
-                                        <img src={firstImage(p)} {...imageSize(firstImage(p)!)} alt={`${p.projectTitle} screenshot`} loading="lazy" decoding="async"
-                                             class="h-full w-full object-contain transition-all duration-500 cursor-zoom-in" />
-                                    )}
-                                </button>
-                            </div>
+        <canvas class="threads" aria-hidden="true"></canvas>
+        <div class="display">
+            {selected.map((p, i) => (
+                <article role="tabpanel" aria-labelledby={`pick-${i}`} id={`work-${i}`}
+                    tabindex="0" hidden={i !== 0}>
+                    <div class="instrument">
+                        {p.demo ? <ProjectDemo kind={p.demo} client:visible /> : p.slug === "studio" ? (
+                            <a class="studio" data-reader href="/projects/studio-tools/" aria-label="Explore the release tool mockup">
+                                <img src="/pictures/release-pipeline.webp" width="1600" height="928" alt="Release tool checking masters and artwork against a list of tracks" loading="lazy" />
+                                <span>Release tool mockup →</span>
+                            </a>
                         ) : (
-                            <div class="edit-media flex items-center justify-center text-sm text-zinc-500">
-                                <span>No preview yet</span>
-                            </div>
+                            <a class="device" data-reader href="/projects/bluetooth-screens/" aria-label="See the Bluetooth test platform screens">
+                                {screens.map(screen =>
+                                    <span class="screen">
+                                        <img src={screen.src} alt={screen.alt} width={screen.width} height={screen.height} loading="lazy" />
+                                    </span>
+                                )}
+                            </a>
                         )}
-                        <div class="edit-body" data-lens>
-                            <h3 class="text-2xl md:text-4xl font-bold leading-[1.05] text-white mb-4 md:mb-5">
-                                {p.projectTitle}.
-                            </h3>
-                            <div class="edit-cols">
-                                <p class="edit-desc">{p.details?.long}</p>
-                                <div class="space-y-2.5">
-                                    <ul class="space-y-1.5">
-                                        {p.details?.highlights.slice(0, 3).map((h) => (
-                                            <li>
-                                                <span class="mr-1.5 text-zinc-500">▸</span>{h}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                    <div class="flex items-start gap-4">
-                                        <p class="project-stack text-zinc-400">
-                                            {p.tags?.map((tag, i, all) => (
-                                                <><span class="whitespace-nowrap">{tag}{i < all.length - 1 && ","}</span>{" "}</>
-                                            ))}
-                                        </p>
-                                        {p.wip && <span class="wip-note ml-auto shrink-0">In progress</span>}
-                                    </div>
-                                    {p.demo && <a class="text-link inline-block text-sm mr-3" href={`/projects/${p.demo}/`}>How it works</a>}
-                                    {p.link && p.link !== "#" && (
-                                        <a href={p.link} target="_blank" rel="noopener noreferrer"
-                                           class="text-link inline-block text-sm">
-                                            Source on GitHub
-                                        </a>
-                                    )}
-                                </div>
-                            </div>
+                    </div>
+                    <div class="caption" data-lens>
+                        <p class="work-copy">{p.description}</p>
+                        <div class="actions">
+                            <a data-reader href={`/projects/${p.demo || p.slug}/`}>{p.slug === "studio" ? "Studio systems" : "How it works"}
+                                <svg viewBox="0 0 20 12" width="20" height="12" stroke="currentColor" fill="none" aria-hidden="true">
+                                    <path d="M1 6H18M13 1L18 6L13 11"/>
+                                </svg>
+                            </a>
+                            {p.link !== "#" && <a href={p.link}>GitHub</a>}
                         </div>
                     </div>
-                </div>
+                </article>
             ))}
-
         </div>
     </div>
-</div>
-
+</section>
 <script>
-    import { lightboxPair, swapShot } from "../../lib/shotTransition";
-    import { fitLines } from "../../lib/fitLines";
+    import { projectLight } from "../../lib/projectLight";
 
-    /** True from the click that opens a lightbox until it is asked to close. */
-    let lightboxOpen = false;
-
-    /**
-     * Featured shots expand on click. The grid below uses the React Lightbox;
-     * this strip is server-rendered with no island, so it gets a small vanilla
-     * twin that matches it (terminal bar, backdrop, arrow + Esc keys). The
-     * card's picture grows into it and goes back on close (shotTransition).
-     */
-    function openLightbox(images: string[], title: string, opener: HTMLElement) {
-        let index = 0;
-
-        const overlay = document.createElement("div");
-        overlay.className =
-            "fixed inset-0 z-[100] flex items-center justify-center bg-black/80";
-        overlay.dataset.shotScrim = "";
-        overlay.setAttribute("role", "dialog");
-        overlay.setAttribute("aria-modal", "true");
-        overlay.setAttribute("aria-label", title);
-
-        const frame = document.createElement("div");
-        frame.className = "shot-pane";
-        frame.addEventListener("click", (e) => e.stopPropagation());
-
-        const bar = document.createElement("div");
-        bar.className = "terminal-bar";
-
-        const label = document.createElement("span");
-        label.textContent = title;
-        bar.appendChild(label);
-
-        const closeBtn = document.createElement("button");
-        closeBtn.type = "button";
-        closeBtn.className = "pane-close";
-        closeBtn.setAttribute("aria-label", "Close screenshots");
-        bar.appendChild(closeBtn);
-
-        const img = document.createElement("img");
-        img.className = "w-full max-h-[75vh] object-contain bg-black";
-        img.src = images[0];
-        img.alt = title;
-        img.dataset.shot = "";
-
-        const close = () => {
-            if (!lightboxOpen) return;
-            lightboxOpen = false;
-            document.removeEventListener("keydown", onKey);
-            swapShot(lightboxPair(), () => {
-                overlay.remove();
-                opener.focus();
-                return { shot: opener.querySelector("img") };
-            });
-        };
-
-        const step = (delta: number) => {
-            index = (index + delta + images.length) % images.length;
-            img.src = images[index];
-        };
-
-        /** Every control in the dialog is a button, so this is the tab ring. */
-        const controls = () => Array.from(frame.querySelectorAll("button"));
-
-        // Nothing behind the overlay should be tabbable while it is open.
-        const trapTab = (e: KeyboardEvent) => {
-            const items = controls();
-            if (!items.length) return;
-            const edge = e.shiftKey ? items[0] : items[items.length - 1];
-            const wrap = e.shiftKey ? items[items.length - 1] : items[0];
-            const active = document.activeElement;
-            if (active === edge || !frame.contains(active)) {
-                e.preventDefault();
-                wrap.focus();
-            }
-        };
-
-        function onKey(e: KeyboardEvent) {
-            if (e.key === "Escape") close();
-            if (e.key === "Tab") trapTab(e);
-            if (images.length > 1 && e.key === "ArrowRight") step(1);
-            if (images.length > 1 && e.key === "ArrowLeft") step(-1);
-        }
-
-        if (images.length > 1) {
-            for (const [dir, glyph, side, name] of [
-                [-1, "‹", "left-2", "Previous screenshot"],
-                [1, "›", "right-2", "Next screenshot"],
-            ] as const) {
-                const btn = document.createElement("button");
-                btn.type = "button";
-                btn.className = `shot-step ${side}`;
-                btn.textContent = glyph;
-                btn.setAttribute("aria-label", name);
-                btn.addEventListener("click", () => step(dir));
-                frame.appendChild(btn);
-            }
-        }
-
-        overlay.addEventListener("click", close);
-        closeBtn.addEventListener("click", close);
-        frame.prepend(img);
-        frame.prepend(bar);
-        overlay.appendChild(frame);
-        document.body.appendChild(overlay);
-        document.addEventListener("keydown", onKey);
-        closeBtn.focus();
-    }
-
-    function wireLightboxes() {
-        for (const el of document.querySelectorAll<HTMLButtonElement>("button[data-lightbox]")) {
-            if (el.dataset.lightboxWired) continue;
-            el.dataset.lightboxWired = "1";
-            el.addEventListener("click", () => {
-                let images: string[] = [];
-                try {
-                    images = JSON.parse(el.dataset.images ?? "[]");
-                } catch {
-                    images = [];
-                }
-                const shot = el.querySelector("img");
-                if (images.length === 0 && shot) images = [shot.src];
-                if (images.length === 0 || lightboxOpen) return;
-                lightboxOpen = true;
-                swapShot({ shot }, () => {
-                    openLightbox(images, el.dataset.title ?? "", el);
-                    return lightboxPair();
-                });
-            });
-        }
-    }
-
-    document.addEventListener("astro:page-load", wireLightboxes);
-
-    /** Phones deal the projects as fixed-height cards: each description
-     *  gives up whole lines until its card holds title, copy and tags
-     *  without scrolling. */
-    let unfit: Array<() => void> = [];
     document.addEventListener("astro:page-load", () => {
-        if (!window.matchMedia("(max-width: 1023px)").matches) return;
-        for (const body of document.querySelectorAll<HTMLElement>(".hscroll-pin .featured-card .edit-body")) {
-            const desc = body.querySelector<HTMLElement>(".edit-desc");
-            if (desc) unfit.push(fitLines(desc, body, 6));
+        const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>("#projects [role=tab]"));
+        if (!tabs.length) return;
+        const panels = Array.from(document.querySelectorAll<HTMLElement>("#projects [role=tabpanel]"));
+        let current = 0;
+        const layout = matchMedia("(min-width:901px)");
+        const orient = () => tabs[0].parentElement?.setAttribute("aria-orientation", layout.matches ? "vertical" : "horizontal");
+        orient();
+        layout.addEventListener("change", orient);
+        document.addEventListener("astro:before-swap", () => layout.removeEventListener("change", orient), {once:true});
+        // Fit each strand to its word and the visible instrument.
+        const group = tabs[0].closest<HTMLElement>(".instruments")!;
+        const light = projectLight(group.querySelector<HTMLCanvasElement>("canvas.threads")!, group);
+        const words = tabs.map(tab => tab.querySelector("span")!);
+        let frame = 0;
+        function connect() {
+            const box = group.getBoundingClientRect();
+            const face = panels[current].querySelector(".studio img, .instrument .tui-demo, .device") ?? panels[current].querySelector(".instrument")!;
+            const end = face.getBoundingClientRect();
+            const wide = layout.matches;
+            const tx = end.left - box.left + (wide ? 0 : end.width * .5);
+            let ty = end.top - box.top + (wide ? end.height * .5 : 0);
+            if (!wide && face.matches(".device")) {
+                const image = face.querySelector("img")!.getBoundingClientRect();
+                ty = image.top - box.top;
+            }
+            const sources = words.map(word => {
+                const b = word.getBoundingClientRect();
+                return {
+                    x: b.left - box.left + (wide ? b.width + 12 : b.width*.5),
+                    y: b.top - box.top + (wide ? b.height*.5 : b.height + 5),
+                };
+            });
+            const image = face.matches(".device") ? face.querySelector<HTMLImageElement>(".screen:last-child img") ?? undefined : undefined;
+            light?.layout({sources, end:{x:tx,y:ty}, wide, width:box.width, selected:current, image});
         }
-    });
-    document.addEventListener("astro:before-swap", () => {
-        unfit.forEach((stop) => stop());
-        unfit = [];
+        const schedule = () => {
+            cancelAnimationFrame(frame);
+            frame = requestAnimationFrame(connect);
+        };
+        const observer = new ResizeObserver(schedule);
+        [group,...words,...panels,...group.querySelectorAll(".studio img,.tui-demo")].forEach(element => observer.observe(element));
+        document.addEventListener("astro:before-swap", () => {
+            observer.disconnect();
+            light?.destroy();
+            cancelAnimationFrame(frame);
+        }, {once:true});
+        const requested = new URLSearchParams(location.search).get("work");
+        const select = (i: number, restore = false) => {
+            if (i === current) return;
+            const prev = panels[current], next = panels[i];
+            tabs[current].tabIndex = -1;
+            tabs[current].setAttribute("aria-selected", "false");
+            tabs[i].tabIndex = 0;
+            tabs[i].setAttribute("aria-selected", "true");
+            current = i;
+            prev.inert = true;
+            next.hidden = false;
+            next.inert = false;
+            schedule();
+            if (!restore) {
+                const url = new URL(location.href);
+                url.searchParams.set("work", tabs[i].dataset.app!);
+                history.replaceState(history.state, "", url);
+            }
+            if (restore || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                prev.hidden = true;
+                return;
+            }
+            const fade = prev.animate([{opacity: 1}, {opacity: 0}], {duration: 180, easing: "ease-out"});
+            fade.onfinish = () => { if (prev.inert) prev.hidden = true; };
+            next.animate([{opacity: 0, clipPath: "inset(0 40% 0 0)"}, {opacity: 1, clipPath: "inset(0)"}],
+                {duration: 420, easing: "cubic-bezier(.16,1,.3,1)"});
+        };
+        const restoredIndex = tabs.findIndex(tab => tab.dataset.app === requested);
+        if (restoredIndex >= 0) select(restoredIndex, true);
+        tabs.forEach((tab, i) => {
+            tab.addEventListener("click", () => select(i));
+            tab.addEventListener("keydown", (e) => {
+                const end = tabs.length - 1;
+                const keys: Record<string,number> = {ArrowRight:i === end ? 0 : i+1, ArrowLeft:i ? i-1 : end, Home:0, End:end};
+                if (layout.matches) {
+                    keys.ArrowDown = keys.ArrowRight;
+                    keys.ArrowUp = keys.ArrowLeft;
+                }
+                if (!Object.hasOwn(keys, e.key)) return;
+                e.preventDefault();
+                select(keys[e.key]);
+                tabs[current].focus();
+            });
+        });
     });
 </script>
+<style>
+    section {min-height:100svh;display:grid;align-items:center;padding-block:clamp(5.5rem,12vh,10rem);}
+    .instruments {position:relative;display:grid;grid-template-columns:46% 54%;align-items:center;}
+    .selection,.caption {text-shadow:var(--halo);}
+    .selection {margin-top:-6rem;--title-width:min(76%,24rem);}
+    .picks {display:grid;justify-items:start;margin-top:clamp(2rem,4.6vh,3rem);}
+    .picks button {text-align:left;height:clamp(3.2rem,7.6vh,5rem);color:#c8d3e2;text-shadow:var(--halo);
+        font:760 clamp(2.25rem,min(4vw,6.25vh),4rem)/1.06 var(--display-font);
+        letter-spacing:-.02em;transition:color .4s;white-space:nowrap;}
+    .picks span {display:inline-block;}
+    .picks button:is([data-app=studio],[data-app=bluetooth]) {font-size:clamp(1.54rem,min(3.12vw,5.1vh),3.2rem);}
+    .picks button:is(:hover,[aria-selected=true]) {color:white;}
+    .threads {position:absolute;pointer-events:none;mix-blend-mode:screen;max-width:none;}
+    .display {display:grid;min-width:0;}
+    article {grid-area:1/1;min-width:0;}
+
+    .instrument {height:clamp(20rem,51svh,32rem);container-type:size;display:grid;place-items:center;position:relative;}
+    .instrument :global(astro-island) {display:contents;}
+    .studio {width:min(100%,150cqh);position:relative;}
+    .studio img {display:block;width:100%;height:auto;}
+    .studio span {position:absolute;top:calc(100% + .55rem);right:0;font-size:.86rem;color:var(--cloud-shade);text-shadow:var(--halo);}
+    .studio:hover span {color:white;text-decoration:underline;text-underline-offset:.25rem;}
+    .caption {margin:1.5rem auto 0; max-width:32rem;min-height:8.6rem;}
+    .work-copy {font-size:clamp(.97rem,1.23vw,1.16rem);line-height:1.52; text-wrap:pretty;}
+    .actions {display:flex;gap:1.7rem;}
+    .actions a {display:inline-flex;align-items:center;gap:.45rem;min-height:44px;color:#c2cede;font-weight:550;}
+    .actions a:hover {color:white;text-decoration:underline;text-underline-offset:.3rem}
+    .device {display:block;position:relative;width:100%;height:100%}
+    .screen {position:absolute;width:min(87cqw,130.3cqh);right:0;top:44%;transform:translateY(-50%);}
+    .screen+.screen {width:min(35cqw,46.48cqh);left:0;top:57%;}
+    .screen img {display:block;width:100%;height:auto;}
+    .caption {position:relative;}
+    @media(min-width:901px) {
+        .instrument {justify-items:start}
+        .caption {margin-left:0;margin-top:2.5rem;}
+
+    }
+    @media(max-width:900px) {
+        .instruments {display:block}
+        .selection {margin:0;--title-width:min(11rem,56vw);}
+        .picks {margin-top:1.25rem;}
+        .picks {display:grid;grid-template-columns:repeat(3,1fr);justify-items:center;gap:0 .5rem;margin-bottom:3.3rem}
+        .picks button,.picks button:is([data-app=studio],[data-app=bluetooth]) {
+            font:680 clamp(.78rem,3.55vw,1.3rem)/1 var(--text-font);height:42px;letter-spacing:-.02em;}
+        .picks button[aria-selected=true] {text-decoration:underline;text-underline-offset:.4em;}
+        .instrument {height:clamp(17rem,43svh,29rem);}
+        .caption {margin-top:1.25rem;min-height:8.75rem}
+        section {padding-block:5.25rem;min-height:100svh}
+    }
+    @media(max-width:370px) {
+        .picks {gap:0 .2rem;}
+        .picks button,.picks button:is([data-app=studio],[data-app=bluetooth]) {font-size:.735rem;}
+        section {padding-top:4.65rem;}
+    }
+    /* Reserve the last row for navigation when Work is opened directly.
+       Keep the tab targets and terminal controls usable on a short phone. */
+    @media(max-width:900px) and (max-height:810px) {
+        section {padding-block:3.5rem calc(4rem + env(safe-area-inset-bottom));}
+        .selection {--title-width:9.4rem;}
+        .picks {margin-block:.52rem 2.2rem;}
+        .instrument {height:clamp(14.75rem,calc(100svh - 25.5rem - env(safe-area-inset-bottom)),43svh);}
+        .caption {margin-top:.75rem;min-height:7.1rem;}
+        .work-copy {line-height:1.375;}
+    }
+</style>

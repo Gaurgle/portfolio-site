@@ -14,6 +14,11 @@ import { setupPortal } from "./portal";
  */
 
 let lenis: Lenis | null = null;
+/** The project has its own native scroll area. Stop any outstanding glide. */
+export function pauseForProject(paused: boolean) {
+    if (paused) lenis?.stop();
+    else lenis?.start();
+}
 let rafId = 0;
 /** Lenis easing per frame for a mouse wheel: a short glide that smooths the
  *  notches without trailing far behind them. */
@@ -786,6 +791,90 @@ function measureMarkDrifts(): MarkDrift[] {
 }
 
 /* ------------------------------------------------------------------ */
+/* Biography                                                           */
+/* ------------------------------------------------------------------ */
+
+/** The scroll position chooses a passage. CSS finishes the movement even
+ * when a wheel, trackpad or finger stops between two passages. */
+function bindBio(reduced: boolean) {
+    const section = document.querySelector<HTMLElement>("#about[data-pin]");
+    const intro = section?.querySelector<HTMLElement>(".intro");
+    const rail = intro?.querySelector<HTMLElement>(".bio-window");
+    if (!section || !intro || !rail) return;
+    const buttons = Array.from(intro.querySelectorAll("button"));
+    const pages = Array.from(rail.querySelectorAll<HTMLElement>("[data-passage]"));
+    const last = pages.length - 1;
+    const events = new AbortController();
+    const { signal } = events;
+    let top = 0, stride = 0, selected = -1;
+    let requested = -1;
+    const reveal = (index: number) => {
+        if (selected === index) return;
+        selected = index;
+        buttons.forEach((b, n) => b.setAttribute("aria-pressed", String(n === index)));
+        pages.forEach((page,n) => {
+            page.dataset.passage = n < index ? "before" : n > index ? "after" : "current";
+            page.setAttribute("aria-hidden",String(n !== index));
+        });
+    };
+    const measure = () => {
+        const pinned = !reduced && isDesktop() && !!lenis && layoutViewportH >= 570;
+        if (!pinned && !reduced) section.style.height = "";
+        top = section.getBoundingClientRect().top + window.scrollY;
+        stride = pinned ? (section.offsetHeight - layoutViewportH) / last : 0;
+        requested = -1;
+    };
+    const navigate = (i: number) => {
+        if (i < 0 || i > last) return;
+        reveal(i);
+        if (!stride) return;
+        // A direct jump from first to last skips the middle passage.
+        requested = i;
+        springTo(top + i * stride,.52,() => { requested = -1; });
+    };
+    const interrupt = () => { requested = -1; };
+    window.addEventListener("wheel", interrupt, {passive:true,signal});
+    window.addEventListener("keydown", interrupt, {signal});
+    window.addEventListener("pointerdown", interrupt, {signal});
+    buttons.forEach((button,i) => {
+        button.addEventListener("click", () => navigate(i), {signal});
+        button.addEventListener("keydown", e => {
+            if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+            e.preventDefault();
+            const target = Math.max(0,Math.min(last,i + (e.key === "ArrowRight" ? 1 : -1)));
+            buttons[target].focus({preventScroll:true});
+            navigate(target);
+        }, {signal});
+    });
+    let x = 0, y = 0;
+    rail.addEventListener("pointerdown", e => {
+        if (e.pointerType === "mouse" || !e.isPrimary) return;
+        x = e.clientX;
+        y = e.clientY;
+        rail.setPointerCapture(e.pointerId);
+    }, {signal});
+    rail.addEventListener("pointerup", e => {
+        if (!rail.hasPointerCapture(e.pointerId)) return;
+        const dx = e.clientX - x;
+        if (Math.abs(dx) > Math.max(36,Math.abs(e.clientY - y)*1.3)) {
+            navigate(selected + (dx < 0 ? 1 : -1));
+        }
+    }, {signal});
+    cleanups.push(() => events.abort());
+    measure();
+    reveal(0);
+    return {
+        measure,
+        draw(scroll: number) {
+            if (!stride || requested >= 0) return;
+            const at = Math.max(0,Math.min(last,(scroll-top)/stride));
+            // A small dead band prevents trackpad bounce from turning back.
+            if (Math.abs(at-selected) > .56) reveal(Math.round(at));
+        },
+    };
+}
+
+/* ------------------------------------------------------------------ */
 /* Scroll-driven frame update                                          */
 /* ------------------------------------------------------------------ */
 
@@ -900,6 +989,7 @@ function bindScrollDriven(reduced: boolean): void {
     // Order matters: pins add height, which shifts everything below them,
     // so they must be applied before any position is measured.
     if (!reduced) applyPins();
+    const bio = bindBio(reduced);
     let stacks = reduced ? [] : measureCardStacks();
 
     // A focus stack's contents entry flies to its card: the scroll at which
@@ -991,6 +1081,11 @@ function bindScrollDriven(reduced: boolean): void {
                 const open = document.documentElement.scrollHeight - window.innerHeight;
                 const closed = open - panel.offsetHeight;
                 if (y > closed + 1 && y < open - 1) {
+                    // A long flick through the index can barely uncover the
+                    // panel. Require a deliberate reveal before snapping open.
+                    const travel = (y - closed) / Math.max(1, open - closed);
+                    if (travel < .16) return closed;
+                    if (travel > .84) return open;
                     return projected > (closed + open) / 2 ? open : closed;
                 }
             }
@@ -1094,6 +1189,7 @@ function bindScrollDriven(reduced: boolean): void {
         updateViewport();
         viewportH = layoutViewportH;
         applyPins();
+        bio?.measure();
         stacks = measureCardStacks();
         showcases = measureShowcases();
         markDrifts = measureMarkDrifts();
@@ -1179,6 +1275,7 @@ function bindScrollDriven(reduced: boolean): void {
             reveal = Math.max(0, Math.min(1, (scroll - (open - h)) / h));
         }
 
+        bio?.draw(scroll);
         if (bar) {
             bar.style.transform = `scaleX(${progress || 0})`;
             // The tip's refraction drifts through the spectrum on the way down.
@@ -1507,6 +1604,7 @@ function glideTo(y: number): void {
     window.addEventListener("touchstart", stop, { passive: true });
     window.addEventListener("wheel", stop, { passive: true });
     const step = (now: number) => {
+        if (document.documentElement.classList.contains("has-reader")) return stop();
         const t = Math.min(1, (now - start) / duration);
         const eased = t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
         window.scrollTo(0, from + (to - from) * eased);
@@ -1538,7 +1636,7 @@ function setupAnchors(): void {
                     window.clearTimeout(failsafe);
                     anchorBypass = false;
                 };
-                const top = target.getBoundingClientRect().top;
+                const top = hash === "#contact" ? lenis.limit - lenis.animatedScroll : target.getBoundingClientRect().top;
                 if (Math.abs(top) > ANCHOR_FADE_JUMP * layoutViewportH) {
                     // A long jump would tear past every stage on the way.
                     // The page fades out, lands, and fades back in already
@@ -1547,7 +1645,7 @@ function setupAnchors(): void {
                     main.style.transition = "opacity 150ms ease-out";
                     main.style.opacity = "0";
                     window.setTimeout(() => {
-                        lenis?.scrollTo(target, { immediate: true, force: true });
+                        lenis?.scrollTo(hash === "#contact" ? "bottom" : target, { immediate: true, force: true });
                         requestAnimationFrame(() => {
                             main.style.transition = "opacity 220ms ease-out";
                             main.style.opacity = "";
@@ -1568,11 +1666,12 @@ function setupAnchors(): void {
                 // The contact marker only begins the reveal; the panel stands
                 // whole at the very bottom (glideTo clamps to it).
                 glideTo(hash === "#contact" ? Infinity : target.getBoundingClientRect().top + window.scrollY);
+            } else if (hash === "#contact") {
+                window.scrollTo(0, document.documentElement.scrollHeight);
             } else {
-                // Reduced motion: straight there.
                 target.scrollIntoView({ behavior: "auto" });
             }
-            history.replaceState(null, "", hash);
+            history.replaceState(history.state, "", hash);
         };
         a.addEventListener("click", handler);
         cleanups.push(() => a.removeEventListener("click", handler));
@@ -1594,6 +1693,8 @@ let firstPageLoad = true;
 function restartOnReload(): void {
     if (!firstPageLoad) return;
     firstPageLoad = false;
+    // Keep an open section in view when Astro refreshes the local preview.
+    if (import.meta.env.DEV && location.hash) return;
     const nav = performance.getEntriesByType("navigation")[0] as
         | PerformanceNavigationTiming
         | undefined;
@@ -1623,6 +1724,7 @@ export function destroySmoothScroll(): void {
 
 export function initSmoothScroll(): void {
     destroySmoothScroll();
+    const firstVisit = firstPageLoad;
     // Before Lenis is created, so it starts from the top as well.
     restartOnReload();
     const reduced = prefersReducedMotion();
@@ -1708,6 +1810,16 @@ export function initSmoothScroll(): void {
     setupAnchors();
     // Applies pin/stack heights against the final stretched layout.
     bindScrollDriven(reduced);
+    // A cold hash navigation can land before pins have added their height.
+    if (firstVisit && location.hash) {
+        const target = document.getElementById(location.hash.slice(1));
+        if (target?.matches("[data-section],#contact")) {
+            lenis?.resize();
+            if (lenis) lenis.scrollTo(target.id === "contact" ? "bottom" : target,{immediate:true});
+            else if (target.id === "contact") window.scrollTo(0,document.documentElement.scrollHeight);
+            else target.scrollIntoView();
+        }
+    }
     // The sidebar's edge as a portal for content leaving left (desktop).
     if (!reduced && isDesktop()) cleanups.push(setupPortal());
 }

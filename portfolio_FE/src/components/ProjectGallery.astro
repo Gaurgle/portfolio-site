@@ -1,0 +1,112 @@
+---
+import type { Gallery } from "../data/projectGalleries";
+import { imageSize } from "../data/imageSizes";
+interface Props { gallery: Gallery }
+const { gallery } = Astro.props;
+const { title, screens, text, slug, link } = gallery;
+const back = slug === "bluetooth-screens" ? "/?work=bluetooth#projects" : `/?preview=${slug}#index`;
+---
+<article class="work-section gallery">
+    <div class="summary">
+        <a class="back project-back" href={back}>
+            <svg width="20" height="14" viewBox="0 0 20 14" stroke="currentColor" fill="none" aria-hidden="true"><path d="M7 1L1 7L7 13M1 7H20"/></svg>
+            Back
+        </a>
+        <h1>{title}</h1>
+        <p>{text}</p>
+        {link !== "#" && <a class="source" href={link}>GitHub ↗</a>}
+    </div>
+    <project-screens>
+        <div class="viewport" data-lenis-prevent>
+            {screens.map(({src, caption}, i) => (
+                <button class="shot" type="button" aria-pressed="false" aria-label="Enlarge screenshot" hidden={i!==0}>
+                    <img src={src} {...imageSize(src)} alt={caption} loading="lazy" />
+                </button>
+            ))}
+        </div>
+        <div class="controls">
+            <span class="caption" aria-live="polite">{screens[0].caption}</span>
+            {screens.length > 1 && <div class="pager">
+                <button type="button" aria-label="Previous screenshot">←</button>
+                <span class="count">1 / {screens.length}</span>
+                <button type="button" aria-label="Next screenshot">→</button>
+            </div>}
+        </div>
+    </project-screens>
+</article>
+<script>
+    class ProjectScreens extends HTMLElement {
+        connectedCallback() {
+            const shots = Array.from(this.querySelectorAll<HTMLButtonElement>(".shot"));
+            const viewer = this.querySelector<HTMLElement>(".viewport")!;
+            const pager = this.querySelectorAll<HTMLButtonElement>(".pager button");
+            let index = 0;
+            const zoom = (on: boolean) => {
+                viewer.classList.toggle("zoomed", on);
+                shots[index].setAttribute("aria-pressed", String(on));
+                shots[index].setAttribute("aria-label", on ? "Fit screenshot" : "Enlarge screenshot");
+                viewer.scrollTo(0,0);
+            };
+            const move = (delta: number) => {
+                zoom(false);
+                const focused = document.activeElement === shots[index];
+                shots[index].hidden = true;
+                index = (index + delta + shots.length) % shots.length;
+                shots[index].hidden = false;
+                this.querySelector(".caption")!.textContent = shots[index].querySelector("img")!.alt;
+                this.querySelector(".count")!.textContent = (index + 1) + " / " + shots.length;
+                if (focused) shots[index].focus({preventScroll:true});
+            };
+            shots.forEach(shot => shot.onclick = () => zoom(!viewer.classList.contains("zoomed")));
+            if (!pager.length) return;
+            pager[0].onclick = () => move(-1);
+            pager[1].onclick = () => move(1);
+            this.onkeydown = event => {
+                if (viewer.classList.contains("zoomed") || !["ArrowLeft","ArrowRight"].includes(event.key)) return;
+                event.preventDefault();
+                move(event.key === "ArrowRight" ? 1 : -1);
+            };
+            let x = 0, y = 0;
+            viewer.ontouchstart = event => {
+                x = event.touches[0].clientX;
+                y = event.touches[0].clientY;
+            };
+            viewer.ontouchend = event => {
+                if (viewer.classList.contains("zoomed") || event.touches.length) return;
+                const dx = event.changedTouches[0].clientX - x;
+                const dy = event.changedTouches[0].clientY - y;
+                if (Math.abs(dx) > Math.max(50, Math.abs(dy)*1.5)) move(dx < 0 ? 1 : -1);
+            };
+        }
+    }
+    customElements.define("project-screens", ProjectScreens);
+</script>
+<style>
+    .gallery {display:grid;grid-template-columns:32% 1fr;gap:6%;align-items:center;min-height:calc(100svh - 9rem);padding-block:2rem 5rem;}
+    h1 {font-size:clamp(2rem,4vw,4.2rem);line-height:1.04;font-weight:840;letter-spacing:-.043em;margin-top:1rem;overflow-wrap:anywhere;}
+    p {font-size:clamp(1rem,1.35vw,1.25rem);line-height:1.5;margin-top:1.45rem;color:var(--cloud);text-wrap:pretty;}
+    .source {color:var(--cloud-shade);display:inline-flex;align-items:center;margin-top:.8rem;min-height:44px;text-decoration:underline;text-underline-offset:.32rem;}
+    project-screens {display:block;min-width:0;}
+    .viewport {display:grid;place-items:center;overflow:auto;max-height:62svh;}
+    .shot {width:100%;cursor:zoom-in;touch-action:pan-y pinch-zoom;}
+    .shot:focus-visible {outline-offset:-2px;}
+    img {margin-inline:auto;max-height:62svh;object-fit:contain;}
+    .zoomed {place-items:start;overscroll-behavior:contain;}
+    .zoomed .shot {width:max-content;cursor:zoom-out;touch-action:auto;}
+    .zoomed img {max-height:none;max-width:none;}
+    .controls,.pager {display:flex;align-items:center;justify-content:space-between;}
+    .controls {gap:1rem;margin-top:.75rem;min-height:44px;font-size:clamp(.9rem,1.14vw,1.03rem);color:var(--cloud-shade);}
+    .count {white-space:nowrap;font-variant-numeric:tabular-nums;}
+    .pager button {height:44px;width:44px;color:white;font-size:1.45rem;}
+    .pager button:hover,.source:hover {color:white;text-shadow:var(--focus-fringe);}
+    @media(max-width:850px) {
+        .gallery {display:block;width:min(95%,38rem);padding:1rem 0 calc(5rem + env(safe-area-inset-bottom));}
+        h1 {margin-top:.65rem;font-size:clamp(2.15rem,8vw,3.4rem);}
+        p {margin-top:.85rem;}
+        .source {margin-top:.15rem;}
+        project-screens {margin-top:1.4rem;}
+        .viewport,img {max-height:43svh;}
+        .controls {flex-wrap:wrap;gap:.2rem;}
+        .pager {margin-left:auto;}
+    }
+</style>

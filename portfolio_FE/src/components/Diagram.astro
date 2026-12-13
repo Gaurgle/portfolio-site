@@ -1,0 +1,115 @@
+---
+import { projectDiagrams } from "../data/projectDiagrams";
+
+interface Props { name: string }
+const { alt, nodes, links, map } = projectDiagrams[Astro.props.name];
+const steps = Math.max(...nodes.map(n => n.x ?? 0)) + 1;
+const branches = Math.max(...nodes.map(n => n.y ?? 0)) + 1;
+type Placed = (typeof nodes)[number] & { cx: number; cy: number; lx: number; ly: number; anchor: string; below?: boolean };
+
+/** The simple form on a grid. The wide drawing runs left to right, the tall one top to bottom. */
+function grid(tall: boolean): Placed[] {
+    return nodes.map(n => {
+        const x = n.x ?? 0, y = n.y ?? 0;
+        if (tall) {
+            const cy = x * 66 + 14;
+            if (branches === 1) return { ...n, cx: 8, cy, lx: 26, ly: cy + 4.5, anchor: "start" };
+            return y === 0
+                ? { ...n, cx: 124, cy, lx: 110, ly: cy + 4.5, anchor: "end" }
+                : { ...n, cx: 216, cy, lx: 230, ly: cy + 4.5, anchor: "start" };
+        }
+        const cx = x * 132 + 66;
+        if (branches === 1) return { ...n, cx, cy: 14, lx: cx, ly: 40, anchor: "middle" };
+        // Labels sit outside the two rows, so a line between rows stays clear.
+        return y === 0
+            ? { ...n, cx, cy: 54, lx: cx, ly: n.sub ? 20 : 36, anchor: "middle" }
+            : { ...n, cx, cy: 138, lx: cx, ly: 164, anchor: "middle" };
+    });
+}
+function placedBy(layout: NonNullable<typeof map>["wide"]): Placed[] {
+    return nodes.map(n => {
+        const [cx, cy, side] = layout.at[n.id];
+        if (side === "right") return { ...n, cx, cy, lx: cx + 14, ly: cy + 4.5, anchor: "start" };
+        if (side === "left-up") return { ...n, cx, cy, lx: cx - 14, ly: cy - 3, anchor: "end" };
+        return { ...n, cx, cy, lx: cx, ly: cy + 26, anchor: "middle", below: true };
+    });
+}
+function draw(tall: boolean) {
+    const layout = map?.[tall ? "tall" : "wide"];
+    const placed = layout ? placedBy(layout) : grid(tall);
+    const at = (id: string) => placed.find(n => n.id === id)!;
+    const head = (x: number, y: number, ux: number, uy: number) =>
+        [0.5, -0.5].map(turn => {
+            const c = Math.cos(turn), s = Math.sin(turn);
+            return `M${x.toFixed(1)} ${y.toFixed(1)}L${(x - (ux * c - uy * s) * 6).toFixed(1)} ${(y - (ux * s + uy * c) * 6).toFixed(1)}`;
+        }).join("");
+    const paths = links.map(([from, to, both]) => {
+        const a = at(from), b = at(to);
+        // A line that leaves downward starts under the label, so it never crosses the text.
+        const under = a.below && b.cy - a.cy > Math.abs(b.cx - a.cx) * 0.6;
+        const sx = a.cx, sy = under ? a.cy + (a.sub ? 48 : 32) : a.cy;
+        const length = Math.hypot(b.cx - sx, b.cy - sy);
+        const ux = (b.cx - sx) / length, uy = (b.cy - sy) / length;
+        const x1 = sx + (under ? 0 : ux * 11), y1 = sy + (under ? 0 : uy * 11);
+        const x2 = b.cx - ux * 11, y2 = b.cy - uy * 11;
+        return `M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}`
+            + head(x2, y2, ux, uy) + (both ? head(x1, y1, -ux, -uy) : "");
+    });
+    const width = layout ? layout.w : tall ? (branches === 1 ? 300 : 340) : steps * 132;
+    const height = layout ? layout.h : tall ? steps * 66 : branches === 1 ? 64 : 188;
+    return { placed, paths, width, height };
+}
+const views = [{ kind: "wide", ...draw(false) }, { kind: "tall", ...draw(true) }];
+---
+<figure class="picture" role="img" aria-label={alt}>
+    {views.map(({ kind, placed, paths, width, height }) => (
+        <svg class={kind} viewBox={`-6 -6 ${width + 12} ${height + 12}`} style={`max-width:${(width / 16 * (kind === "wide" ? 1.4 : 1.1)).toFixed(1)}rem`} aria-hidden="true">
+            {/* The dark outline is its own layer under every label. An outline on the
+                label itself is painted letter by letter in Safari and covers the next letter. */}
+            <g class="halo">
+                {placed.map(n => (
+                    <>
+                        <text class={n.gate ? "small" : undefined} x={n.lx} y={n.ly} text-anchor={n.anchor}>{n.label}</text>
+                        {n.sub && <text class="small" x={n.lx} y={n.ly + 16} text-anchor={n.anchor}>{n.sub}</text>}
+                    </>
+                ))}
+            </g>
+            {paths.map(d => <path d={d} />)}
+            {placed.map(n => (
+                <g class={n.gate ? "gate" : undefined}>
+                    {n.gate
+                        ? <path class="stop" d={`M${n.cx} ${n.cy - 6.5}L${n.cx + 6.5} ${n.cy}L${n.cx} ${n.cy + 6.5}L${n.cx - 6.5} ${n.cy}Z`} />
+                        : <>
+                            <circle class="cool" cx={n.cx - 1.6} cy={n.cy} r="4.4" />
+                            <circle class="warm" cx={n.cx + 1.6} cy={n.cy} r="4.4" />
+                            <circle cx={n.cx} cy={n.cy} r="3.4" />
+                        </>}
+                    <text x={n.lx} y={n.ly} text-anchor={n.anchor}>{n.label}</text>
+                    {n.sub && <text class="sub" x={n.lx} y={n.ly + 16} text-anchor={n.anchor}>{n.sub}</text>}
+                </g>
+            ))}
+        </svg>
+    ))}
+</figure>
+<style>
+    /* Nothing is drawn outside the box: Safari leaves stale pieces of text behind
+     * when overflowing SVG text moves with the page. */
+    svg {display:block;width:100%;height:auto;font-family:var(--text-font);}
+    .tall {display:none;}
+    path {fill:none;stroke:var(--cloud-shade);stroke-width:1;stroke-linecap:round;opacity:.8;vector-effect:non-scaling-stroke;}
+    circle {fill:white;}
+    .cool {fill:#8ce2ff;opacity:.55;}
+    .warm {fill:#ffae79;opacity:.55;}
+    text {fill:white;font-size:13px;font-weight:650;}
+    .halo text {fill:none;stroke:rgb(0 0 0 / .55);stroke-width:3px;stroke-linejoin:round;}
+    .halo .small {font-size:11.5px;font-weight:450;}
+    /* A gate is a check that can say no. It takes the warm end of the spectrum. */
+    .stop {fill:#ffbf8f;stroke:none;opacity:1;}
+    .gate text {fill:#ffd2ad;font-size:11.5px;font-weight:600;}
+    .halo text:not(.small) {font-weight:650;}
+    .sub {fill:var(--cloud-shade);font-size:11.5px;font-weight:450;}
+    @media(max-width:850px) {
+        .wide {display:none;}
+        .tall {display:block;}
+    }
+</style>

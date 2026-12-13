@@ -32,13 +32,13 @@
     gap: 0.2em;
     padding: 0.35em 1em;
     font-size: 0.85em;
-    color: #6c7086;
+    color: #b7c1d5;
     background: #181825;
     border-bottom: 1px solid rgb(255 255 255 / 0.06);
 }
 .tui-live {
     margin-left: auto;
-    color: #45475a;
+    color: #b7c1d5;
 }
 .tui-screen {
     flex: 1;
@@ -183,10 +183,10 @@
     background-image: radial-gradient(#45475a 1px, transparent 1.2px);
     background-size: 2.2em 2.2em;
     overflow: hidden;
-    touch-action: none;
     white-space: normal;
 }
 .pinz-note {
+    touch-action: none;
     position: absolute;
     width: 30%;
     min-height: 30%;
@@ -196,8 +196,8 @@
     box-shadow: 0 0.4em 1em rgb(0 0 0 / 0.35);
     cursor: grab;
     transform-origin: top left;
-    transition: width 0.45s cubic-bezier(.2, .7, .3, 1), min-height 0.45s cubic-bezier(.2, .7, .3, 1),
-        padding 0.45s cubic-bezier(.2, .7, .3, 1), border-radius 0.45s ease;
+    clip-path: inset(-1.5em round .15em);
+    transition: transform .45s cubic-bezier(.2,.7,.3,1), clip-path .45s cubic-bezier(.2,.7,.3,1);
 }
 .pinz-note:active {
     cursor: grabbing;
@@ -225,8 +225,8 @@
 /* The zoom ladder: titles drop the bodies; cluster shrinks every note to
    a coloured chip, so the groups read from afar. */
 .pinz-board[data-zoom="titles"] .pinz-note {
-    width: 22%;
-    min-height: 0;
+    transform: scale(.8);
+    clip-path: inset(-1em 0 max(0px, 100% - 5em) 0 round .15em);
 }
 .pinz-board[data-zoom="titles"] .pinz-note p,
 .pinz-board[data-zoom="cluster"] .pinz-note p,
@@ -234,20 +234,33 @@
 .pinz-board[data-zoom="cluster"] .pinz-pin {
     opacity: 0;
 }
-.pinz-board[data-zoom="titles"] .pinz-note p {
-    position: absolute;
-}
 .pinz-board[data-zoom="cluster"] .pinz-note {
-    width: 2.2em;
-    min-height: 1.6em;
-    padding: 0;
-    border-radius: 0.4em;
-    overflow: hidden;
-}
-.pinz-board[data-zoom="cluster"] .pinz-note > * {
-    position: absolute;
+    clip-path: inset(0 calc(100% - 2.2em) calc(100% - 1.6em) 0 round .4em);
 }
 
 html.reduced-motion .tui-demo * {
     transition: none !important;
+}
+
+.noiz {justify-content:space-between}
+.noiz-row {align-items:center;}
+.noiz-row input {font:inherit;flex:1;min-width:0;height:1.75em;margin-right:1ch;cursor:pointer;}
+.noiz-row .tui-hit {min-height:1.95em; padding-inline:.3ch;}
+.noiz-row .tui-hit[aria-pressed=true] {text-decoration:underline; text-underline-offset:.2em;}
+.noiz-row:first-child .tui-hit {margin-left:auto; padding-inline:1ch; border:1px solid #6c7086;}
+.noiz-vis {margin-block:auto;}
+.noiz-gap {height:.45em;}
+.noiz-row[role=status] {min-height:1.4em;font-size:.92em;}
+@container (max-width: 380px) {
+    .noiz-keys {display:none;}
+    .noiz-row .tui-hit {min-height:2.35em;}
+    .noiz-row input {height:clamp(24px,10cqh,32px);}
+}
+/* Spend horizontal space on the controls and trim the meter's peak rows. */
+@container (max-height: 300px) and (max-width: 380px) {
+    .tui-demo:has(.noiz) {
+        max-width:22rem;
+        font-size:min(3.45cqw,3.54cqh);
+    }
+    .noiz-vis .noiz-row:nth-child(-n+2) {display:none;}
 }

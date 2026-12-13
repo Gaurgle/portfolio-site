@@ -2,27 +2,15 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import MiniTerminal from "../components/MiniTerminal";
 import AboutSection from "../components/sections/AboutSection.astro";
-import JourneySection from "../components/sections/JourneySection.astro";
 import ContactPanel from "../components/sections/ContactPanel.astro";
 import FeaturedShowcase from "../components/sections/FeaturedShowcase.astro";
-import TechMarquee from "../components/TechMarquee.tsx";
 import ProjectIndex from "../components/sections/ProjectIndex.astro";
+import ProjectReader from "../components/ProjectReader.astro";
 import { ROOS, ROOS_OUTLINE } from "../data/roos";
-
-/** The hero line: four slots, each cycling through related fields. */
-const heroSlots = [
-    ["Android", "Kotlin", "Backend"],
-    ["Bluetooth LE", "LE Audio", "Networking"],
-    ["Rust", "TUI", "CLI tools"],
-    ["Security", "Agents", "Audio DSP"],
-];
-
-// The mark is rendered three times: itself, its reflection on the ground
-// line it rises through on arrival (global.css, .hero-mark-ground), and its
-// ghost on the loading screen.
 ---
 <BaseLayout title="Andreas Roos | Software Developer" current="/" revealFooter>
     <ContactPanel slot="reveal-panel" />
+    <ProjectReader slot="reader" />
 
     <!-- ================= HERO ================= -->
     <!-- Negative top margin cancels the layout's header padding, so the hero
@@ -39,17 +27,12 @@ const heroSlots = [
              the screen holds still instead of during the scroll-away. -->
         <!-- pb lifts the centered content ~4.5vh above geometric center:
              optically balanced instead of reading slightly low -->
-        <div data-hero-scrub class="pin-viewport relative min-h-[100lvh] lg:min-h-[calc(100vh-120px)] flex flex-col items-center justify-center pb-[9svh] lg:pb-[9vh]">
-        <div class="hero-boom max-w-4xl mx-auto px-4 flex flex-col items-center justify-center text-center">
+        <div data-hero-scrub class="pin-viewport relative min-h-[100lvh] lg:min-h-[calc(100vh-120px)] flex flex-col items-center justify-center pb-[5svh]">
+        <div class="hero-boom relative max-w-4xl mx-auto px-4 flex flex-col items-center justify-center text-center">
 
-            <!-- ASCII Art Name with pixelated glow. Bottom margin stays wide
-                 enough that the hover sketch underline clears the tagline. -->
-            <!-- The glyph is decorative ASCII: the sr-only span carries the
-                 real heading text for assistive tech and search. h1 is
-                 display: contents so the visual layout is unchanged. -->
             <h1 class="contents">
-                <span class="sr-only">Andreas Roos</span>
-            <div class="hero-mark relative mb-8">
+                <span class="sr-only">Andreas Roos, software developer in Stockholm</span>
+            <div class="hero-mark relative">
                 <!-- Loading screen only: a dark grey ghost of the mark where
                      it will stand. Its outline is there at once; its body
                      fills in from the ground up over the black floor, the loader
@@ -71,86 +54,24 @@ const heroSlots = [
                      painted halo behind them -->
                 <pre data-roos aria-hidden="true" class="hero-mark-glyphs font-mono ascii-art text-white ascii-glow select-none cursor-pointer" set:html={ROOS} />
                 </div>
-                <!-- Ground half: the mark's radiance mirrored on a ground
-                     line, unfolding from it as its mirror, gone once it stands. -->
-                <!-- The size classes sit on the ground itself, so its
-                     perspective (in em) is measured in the glyphs' size. -->
-                <div class="hero-mark-ground text-xs sm:text-base md:text-xl lg:text-2xl" aria-hidden="true">
-                    <pre class="font-mono ascii-art text-white select-none" set:html={ROOS} />
-                </div>
             </div>
             </h1>
-
-
         </div>
 
-        <!-- The loading screen fades the tagline in as a unit (its own
-             opacity belongs to the scrubbed dissolve). -->
-        <div class="hero-lines flex flex-col items-center">
-        <!-- Separate words let the glitch shift them independently. Each
-             slot cycles through related fields (global.css, .hero-word):
-             the words share one grid cell, so the line never reflows. -->
-        <p class="hero-tagline text-xs min-[360px]:text-sm sm:text-base md:text-lg text-zinc-200 whitespace-nowrap -mt-2">
-            {heroSlots.map((words, slot) => (
-                <>
-                    {slot > 0 && <span class="text-zinc-500"> · </span>}
-                    <span class="hero-tag" style={`--glitch-direction: ${[-1, 0.7, -0.6, 1][slot]}; --slot: ${slot}`}>
-                        <span class="sr-only">{words.join(", ")}</span>
-                        {words.map((word, i) => (
-                            <span class="hero-word" aria-hidden="true" style={`--word: ${i}`}>{word}</span>
-                        ))}
-                    </span>
-                </>
-            ))}
-        </p>
+        <div class="hero-lines">
+            <a class="work-link" href="/#projects">
+                Selected work
+                <svg width="16" height="22" viewBox="0 0 16 22" fill="none" stroke="currentColor" aria-hidden="true">
+                    <path d="M8 1V20M1 13L8 20L15 13" />
+                </svg>
+            </a>
         </div>
-
         </div>
     </section>
 
-    <!-- ================= ABOUT ================= -->
+    <FeaturedShowcase />
     <AboutSection />
-
-    <!-- ================= JOURNEY (pinned card stack) ================= -->
-    <JourneySection />
-
-    <!-- ================= TECH MARQUEE ================= -->
-    <!-- Unpinned: it reads as a palate-cleanser divider between the two big
-         chapters, not a held moment - and every other section already pins. -->
-    <!-- data-depth: the band runs a little ahead of the scroll, nearer than
-         the chapters around it (smoothScroll.ts, desktop). -->
-    <section class="relative py-8" data-depth="-0.05">
-        <TechMarquee client:idle />
-    </section>
-
-    <!-- ================= PROJECTS ================= -->
-    <!-- Desktop tail: the ls listing is short, and without this cushion it
-         would rest inside the contact reveal band (the rest snap would pull
-         the page away while the visitor reads the list) -->
-    <section id="projects" data-section="projects"
-             class="relative max-w-6xl mx-auto px-4 pb-16 lg:pb-[30vh]">
-        <!-- The chapter title shares its opening with the first flagship
-             project, which expands into the pinned showcase. -->
-        <FeaturedShowcase />
-
-        <!-- ...then the rest, flowing freely: after the pinned filmstrip a
-             plain-scrolling grid is the contrast that makes the pins land -->
-        <!-- Negative top margin on desktop: the grid climbs in while the
-             last featured project is still sliding out, so the two overlap
-             instead of handing off across a gap of empty scroll. -->
-        <!-- more-projects-stage: on wide screens the listing grows past the
-             section's reading column (global.css), so the viewer's picture
-             is sized for the screen and not for a 72rem page. -->
-        <!-- data-hold: once the listing arrives it stays put for a short
-             beat of scroll (desktop), so nobody flies past it on the way to
-             the contact panel. Seated high (data-hold-at): the listing is
-             nearly a screen tall and its last row must fit. -->
-        <div data-hold="0.4" data-hold-at="0.09" class="more-projects-stage relative z-10 mt-10 md:mt-[6vh] lg:-mt-[30vh]">
-            <div data-hold-content>
-                <ProjectIndex />
-            </div>
-        </div>
-    </section>
+    <ProjectIndex />
 
     <!-- Contact anchor sentinel: scrolling here reveals the fixed panel below the page -->
     <div id="contact" class="h-px"></div>
@@ -162,7 +83,6 @@ const heroSlots = [
 </BaseLayout>
 
 <script>
-    import { projects } from "../data/projects";
 
     /** Black before ROOS rises stands only as long as the page needs: until
      *  the fonts have landed, the sky's shaders are compiled, and the GPU
@@ -201,29 +121,6 @@ const heroSlots = [
             };
             requestAnimationFrame(tick);
         });
-    /** Fetches and decodes one picture into the browser's cache, so the lazy
-     *  img that asks for it later paints at once. Never rejects: a missing
-     *  picture must not hold the loading screen. */
-    const warm = (src: string, priority: "high" | "low") =>
-        new Promise<void>((done) => {
-            const img = new Image();
-            img.setAttribute("fetchpriority", priority);
-            img.onload = () => img.decode().catch(() => {}).then(done);
-            img.onerror = () => done();
-            img.src = src;
-        });
-    const pictures = (p: (typeof projects)[number]) =>
-        (Array.isArray(p.image) ? p.image : [p.image])
-            .filter((src): src is string => typeof src === "string");
-    /** Warm images after the first screen appears. Give featured shots priority. */
-    const featuredPictures = projects
-        .filter((p) => p.featured && !("demo" in p))
-        .map((p) => pictures(p)[0])
-        .filter((src): src is string => typeof src === "string");
-    const laterPictures = projects
-        .flatMap(pictures)
-        .filter((src) => !featuredPictures.includes(src));
-
     /** Keys that scroll the page when nothing focused takes them. */
     const SCROLL_KEYS = new Set([" ", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"]);
 
@@ -262,6 +159,10 @@ const heroSlots = [
     document.addEventListener("astro:page-load", () => {
         const root = document.documentElement;
         if (!root.classList.contains("is-loading")) return;
+        if (location.hash && location.hash !== "#home") {
+            root.classList.remove("is-loading");
+            return;
+        }
         const releaseScroll = holdScroll(() => root.classList.add("is-skipping"));
         const skyReady = once(document, "sky:ready");
         // Only first-screen work may hold the scroll lock. Offscreen demos
@@ -277,8 +178,6 @@ const heroSlots = [
             const fade = root.classList.contains("is-skipping") ? SKIP : REVEAL;
             setTimeout(() => {
                 root.classList.remove("is-revealing", "is-rising", "is-skipping");
-                featuredPictures.forEach((src) => warm(src, "high"));
-                laterPictures.forEach((src) => warm(src, "low"));
             }, fade);
         });
     });

@@ -8,7 +8,7 @@
  * links live here once the visitor arrives.
  */
 import ContactForm from "../ContactForm.tsx";
-import ChapterMark from "./ChapterMark.astro";
+import BlockTitle from "./BlockTitle.astro";
 
 // Filled 24-unit glyphs, one weight, so the three read as a set.
 const ICONS = {
@@ -37,9 +37,8 @@ const links = [
 
         <!-- Chapter mark on the right (above the form when stacked), with
              the direct lines under it -->
-        <div class="shrink-0 order-first lg:order-none flex flex-col items-center lg:items-start gap-3 lg:gap-6">
-            <ChapterMark line1="Get in" line2="touch"
-                         width="w-[min(11rem,50vw)] lg:w-[min(24rem,26vw)]" />
+        <div class="contact-details shrink-0 order-first lg:order-none flex flex-col items-center lg:items-start gap-3 lg:gap-6">
+            <BlockTitle word="CONTACT" label="Contact" id="contact-title" />
             <ul class="contact-links">
                 {links.map((l) => (
                     <li>
@@ -55,6 +54,13 @@ const links = [
         </div>
     </div>
 </div>
+
+<style>
+    .contact-details {width:min(27rem,32vw);}
+    @media(max-width:1023px) {
+        .contact-details {width:100%;--title-width:min(17rem,71vw);}
+    }
+</style>
 
 <script>
     import { sketchOnHover } from "../../lib/sketch";

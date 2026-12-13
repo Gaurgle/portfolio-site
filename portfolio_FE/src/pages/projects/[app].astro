@@ -1,51 +1,23 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { projectFlows } from "../../data/projectFlows";
+import { projectGalleries } from "../../data/projectGalleries";
+import ProjectFlow from "../../components/ProjectFlow.astro";
+import ProjectGallery from "../../components/ProjectGallery.astro";
+import ProjectSketch from "../../components/ProjectSketch.astro";
+import { sketchPages } from "../../data/projectDiagrams";
+import { projects } from "../../data/projects";
 
 export function getStaticPaths() {
-    return Object.entries(projectFlows).map(([app, flow]) => ({ params: { app }, props: { flow } }));
+    return [...Object.keys(projectFlows), ...projectGalleries.map(g => g.slug), ...sketchPages.map(p => p.slug)]
+        .map(app => ({ params: { app } }));
 }
-const { app } = Astro.params;
-const { flow } = Astro.props;
+const app = Astro.params.app!;
+const gallery = projectGalleries.find(g => g.slug === app);
+const sketch = sketchPages.find(p => p.slug === app);
+const flowKey = app as keyof typeof projectFlows;
+const title = gallery?.title ?? sketch?.title ?? (app === "bluetooth" ? "Bluetooth LE" : app === "studio" ? "IMRSV Music" : app);
 ---
-<BaseLayout title={`${app} | Inside the app`} current="/projects">
-    <article class="flow">
-        <a href="/#projects">← Projects</a>
-        <h1>{app}</h1>
-        <h2>{flow.title}</h2>
-        <figure aria-label={flow.title}>
-            <ol>
-                <li class="inputs">{flow.inputs.map(label => <span>{label}</span>)}</li>
-                {flow.stages.map((label, index) => <li style={`--delay:${index * 1.15}s`}><i aria-hidden="true"></i><span>{label}</span></li>)}
-            </ol>
-            <figcaption>{flow.reason}</figcaption>
-        </figure>
-        <small>{flow.source}</small>
-    </article>
+<BaseLayout title={`${title} | Andreas Roos`} description={gallery?.text ?? (sketch ? projects.find(p => p.projectTitle === sketch.title)!.description : projectFlows[flowKey].title)} current="/projects">
+    {gallery ? <ProjectGallery gallery={gallery} /> : sketch ? <ProjectSketch {...sketch} /> : <ProjectFlow app={flowKey} />}
 </BaseLayout>
-<style>
-    .flow {max-width: 62rem; margin: clamp(3rem, 11vh, 8rem) auto; color: #e9edf0;}
-    .flow a, small {font: .85rem ui-monospace, monospace; color: #b7c3cf;}
-    .flow h1 {font-size: clamp(3.5rem, 9vw, 8rem); line-height: 1.05; letter-spacing: -.065em; margin: 1rem 0;}
-    .flow h2 {font-size: clamp(1.35rem, 3vw, 2rem); font-weight: 500;}
-    figure {margin: 2rem 0 1rem;}
-    ol {display: flex; align-items: center; list-style: none; padding: 2.5rem 0; border-block: 1px solid #48505a;}
-    li {display: flex; flex: 1; align-items: center; font: clamp(.85rem, 1.3vw, 1rem) ui-monospace, monospace;}
-    li.inputs {display: grid; flex: 0 1 auto; gap: .3rem;}
-    li span {padding: .6rem .8rem; border: 1px solid #617183; background: #10161c;}
-    li i {position: relative; flex: 1; height: 1px; min-width: 1.25rem; background: #758596;}
-    li i::after {content: ""; position: absolute; right: 0; top: -3px; border-left: 5px solid #acbac8; border-block: 3px solid transparent;}
-    li i::before {content: ""; position: absolute; width: 5px; height: 5px; border-radius: 50%; top: -2px; background: #edf6ff; box-shadow: 0 0 9px #accded; animation: travel 4.5s ease-in-out infinite var(--delay);}
-    @keyframes travel {0% {left: 0; opacity: 0;} 4% {opacity: 1;} 23%, 100% {left: 100%; opacity: 0;}}
-    figcaption {max-width: 66ch; margin-top: 1.6rem; font-size: 1.1rem; line-height: 1.65;}
-    @media(max-width: 650px) {
-        ol {align-items: stretch; flex-direction: column; padding: 1.25rem 0;}
-        li {flex-direction: column; align-items: flex-start;}
-        li.inputs {display: flex; flex-direction: row; flex-wrap: wrap;}
-        li i {flex: none; width: 1px; min-width: 0; height: 1.5rem; margin-left: 1.5rem;}
-        li i::before {left: -2px; animation-name: fall;}
-        li i::after {bottom: 0; top: auto; right: -3px; border: 0; border-top: 5px solid #acbac8; border-inline: 3px solid transparent;}
-        @keyframes fall {0% {top: 0; opacity: 0;} 4% {opacity: 1;} 23%,100% {top: 100%; opacity: 0;}}
-    }
-    @media(prefers-reduced-motion: reduce) {li i::before {display: none;}}
-</style>

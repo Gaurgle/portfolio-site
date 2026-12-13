@@ -12,7 +12,6 @@ export type Rain = "off" | "light" | "calm" | "heavy";
 const BEAT: Record<Exclude<Binaural, "off">, number> = {
     delta: 2, theta: 6, alpha: 10, beta: 18, gamma: 40,
 };
-const RAIN_LEVEL: Record<Rain, number> = { off: 0, light: 0.25, calm: 0.5, heavy: 0.9 };
 const FADE = 0.35; // time constant of every level change, in seconds
 const LOOP_SECONDS = 4;
 
@@ -56,7 +55,9 @@ export class NoizEngine {
     private binGain: GainNode;
     private left: OscillatorNode;
     private right: OscillatorNode;
-    private rainGain: GainNode;
+    private rainGains = new Map<Rain, GainNode>();
+    private rainLoads = new Map<Rain, Promise<GainNode>>();
+    private selectedRain: Rain = "off";
 
     constructor() {
         this.ctx = new AudioContext();
@@ -90,19 +91,38 @@ export class NoizEngine {
         this.left.start();
         this.right.start();
 
-        // Rain: pink noise through a band-pass, its level shivering on a
-        // slow random LFO, the hiss of drops on a roof.
-        const rain = ctx.createBufferSource();
-        rain.buffer = noiseBuffer(ctx, "pink");
-        rain.loop = true;
-        const band = ctx.createBiquadFilter();
-        band.type = "bandpass";
-        band.frequency.value = 2400;
-        band.Q.value = 0.6;
-        this.rainGain = ctx.createGain();
-        this.rainGain.gain.value = 0;
-        rain.connect(band).connect(this.rainGain).connect(this.master);
-        rain.start();
+    }
+
+    /** Fetch a baked stereo loop only after the visitor selects a sound. */
+    private async loadRain(rain: Rain) {
+        const response = await fetch(`/audio/${rain}.mp3`);
+        if (!response.ok) throw new Error(`Rain sample returned ${response.status}`);
+        const buffer = await this.ctx.decodeAudioData(await response.arrayBuffer());
+        const source = this.ctx.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        const gain = this.ctx.createGain();
+        gain.gain.value = 0;
+        source.connect(gain).connect(this.master);
+        source.start();
+        this.rainGains.set(rain, gain);
+        return gain;
+    }
+
+    private async mixRain(rain: Rain, level: number) {
+        this.selectedRain = rain;
+        for (const [type, gain] of this.rainGains) {
+            if (type !== rain) this.ramp(gain.gain, 0);
+        }
+        if (rain === "off") return;
+        if (!this.rainLoads.has(rain)) this.rainLoads.set(rain, this.loadRain(rain));
+        try {
+            const gain = await this.rainLoads.get(rain)!;
+            if (this.selectedRain === rain) this.ramp(gain.gain, level);
+        } catch (error) {
+            this.rainLoads.delete(rain);
+            if (this.selectedRain === rain) throw error;
+        }
     }
 
     private ramp(param: AudioParam, value: number) {
@@ -126,12 +146,13 @@ export class NoizEngine {
         this.ramp(this.left.frequency, tone - beat / 2);
         this.ramp(this.right.frequency, tone + beat / 2);
         this.ramp(this.binGain.gain, binaural === "off" ? 0 : binLevel * 0.25);
-        this.ramp(this.rainGain.gain, RAIN_LEVEL[rain] * rainLevel * 1.6);
         this.ramp(this.master.gain, volume);
+        return this.mixRain(rain, rainLevel);
     }
 
     /** Fades everything out; the graph stays built for the next play. */
     hush() {
+        this.selectedRain = "off";
         this.ramp(this.master.gain, 0);
     }
 

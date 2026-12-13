@@ -88,7 +88,7 @@ const isHome = Astro.url.pathname === "/";
     <!-- Warm hue at the bottom edge, teasing the contact panel -->
     {revealFooter && <div id="bottom-hue" aria-hidden="true"></div>}
 
-    <main class="relative z-10 min-h-screen p-4 md:p-6 pt-[80px] md:pt-[100px] pb-60">
+    <main class:list={["relative z-10 min-h-screen p-4 md:p-6 pt-[80px] md:pt-[100px]", { "pb-60": revealFooter }]}>
         {Astro.slots.has("hero") && (
             <div class="hero mb-4">
                 <slot name="hero"/>
@@ -97,6 +97,8 @@ const isHome = Astro.url.pathname === "/";
         <slot/>
     </main>
 </div>
+
+<slot name="reader" />
 
 <!-- Easter eggs (React component for reliable hydration with ClientRouter) -->
 <EasterEggs client:load />

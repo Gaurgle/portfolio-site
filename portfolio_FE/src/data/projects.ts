@@ -1,9 +1,19 @@
 export const projects = [
   /* ============================ featured ============================ */
   {
+    projectTitle: "IMRSV Music",
+    slug: "studio",
+    description: "I run the studio’s IT infrastructure and build tools for releases and AI-assisted reporting.",
+    tags: ["System design", "Kotlin", "AI", "Automation"],
+    image: null,
+    link: "#",
+    featured: true,
+    featuredOrder: 1,
+  },
+  {
     projectTitle: "Bluetooth Test Platform",
-    description:
-      "An Android workbench and web dashboard for testing Bluetooth LE devices, with test sequences written in Lua.",
+    slug: "bluetooth",
+    description: "An Android app runs Bluetooth tests and shows the results. A browser dashboard follows the same run live.",
     tags: ["Kotlin", "Compose", "BLE", "LE Audio", "Lua", "Ktor", "PostgreSQL", "Svelte"],
     image: [
       "/pictures/ble-app-1.webp",
@@ -14,112 +24,61 @@ export const projects = [
     ],
     link: "#",
     featured: true,
-    featuredOrder: 1,
-    details: {
-      long:
-        "Built at Sigma Connectivity. The Android app finds devices, walks their GATT tables, decodes LE Audio capabilities and runs scripted tests. I designed the Lua API, so testers write new sequences without a new app release. A Ktor backend keeps scripts, devices and results together, and a Svelte dashboard follows a run live over server-sent events.",
-      highlights: [
-        "Lua test sequences, no app release needed",
-        "LE Audio capability decoding",
-        "Live runs in the browser",
-      ],
-    },
+    featuredOrder: 3,
   },
   {
     projectTitle: "fleetz",
-    description:
-      "A live terminal dashboard for every repository on every machine: what's behind, what's dirty, which PRs are open, which CI runs failed.",
+    description: "A terminal dashboard for all my repos. It shows unpushed commits, CI runs with their jobs, commit graphs and open PRs, and it copies paths. It doesn’t commit or push. That’s what lazygit is for.",
     tags: ["Rust", "ratatui", "tokio", "GitHub API", "Git"],
     image: "/pictures/fleetz.webp",
     link: "https://github.com/Gaurgle/fleetz",
-    demo: "fleetz",
+    demo: "fleetz" as const,
     featured: true,
-    featuredOrder: 2,
-    details: {
-      long:
-        "I work across many repos and several machines, often with coding agents running in them. fleetz shows the whole fleet at once and acts on it: fetch, prune branches, rerun CI, open lazygit. It spaces its polls to last out GitHub's hourly rate limit, and it fetches without file contents, with a watchdog that kills a stalled fetch.",
-      highlights: [
-        "Polls on GitHub's rate-limit budget",
-        "Commit graph ported from lazygit",
-        "v0.7, used every day",
-      ],
-    },
+    featuredOrder: 4,
   },
   {
     projectTitle: "noiz",
-    description:
-      "Noise in your terminal: white, pink or brown, synthesised live, with binaural tones and rain on top.",
+    description: "A terminal player that mixes rain recordings with brown noise. I use it for focus.",
     tags: ["Rust", "cpal", "ratatui", "DSP"],
     image: "/pictures/noiz.webp",
     link: "https://github.com/Gaurgle/noiz",
-    demo: "noiz",
+    demo: "noiz" as const,
     featured: true,
-    featuredOrder: 3,
-    details: {
-      long:
-        "Every layer is synthesised on the audio thread and crossfades over a second and a half, so nothing ever clicks. Rain recordings become seamless loops at startup: trimmed, resampled to the device, joined with an equal-power crossfade. The demo here runs a Web Audio copy of the engine. Pick a sound.",
-      highlights: [
-        "Real-time synthesis on the audio callback",
-        "Seamless loops built at startup",
-        "A timer that fades out and signs off in Morse",
-      ],
-    },
+    featuredOrder: 2,
   },
   {
     projectTitle: "beatz",
-    description:
-      "A heartbeat monitor for the terminal. One light per service or machine, and it never shows a green it can't vouch for.",
+    description: "A terminal monitor for my servers and scheduled jobs. It warns when a job misses its check-in.",
     tags: ["Rust", "ratatui", "Tailscale", "AWS", "Monitoring"],
     image: null,
     link: "#",
-    demo: "beatz",
+    demo: "beatz" as const,
     wip: true,
     featured: true,
-    featuredOrder: 4,
-    details: {
-      long:
-        "beatz reads healthchecks.io, status pages, machines over Tailscale and SSH, and storage metrics from CloudWatch. A stale source dims and says since when, instead of staying green. It signs its own AWS requests with a key that can read metrics and nothing else.",
-      highlights: [
-        "Stale is never green",
-        "Hand-rolled SigV4 with a metrics-only key",
-        "Works without colour, through letters and shapes",
-      ],
-    },
+    featuredOrder: 6,
   },
   {
     projectTitle: "pinz",
-    description:
-      "A corkboard in the terminal. Pan, zoom and move notes around; boards sync through your own Git repository.",
+    description: "A pinboard in the terminal. Every note is its own Markdown file. Mark a pin to pick up, and syncz shows it on my other machines.",
     tags: ["Rust", "ratatui", "Git"],
     image: "/pictures/pinz.webp",
     link: "https://github.com/Gaurgle/pinz",
-    demo: "pinz",
+    demo: "pinz" as const,
     featured: true,
     featuredOrder: 5,
-    details: {
-      long:
-        "A terminal can't zoom smoothly, so pinz has a ladder instead: clusters, titles, previews, the full note. Each rung draws notes differently. The core has no UI, so the same board also runs inside a desktop app. Drag the notes in the demo.",
-      highlights: [
-        "Four-rung zoom ladder",
-        "Git-backed sync with guarded recovery",
-        "brew install Gaurgle/tap/pinz",
-      ],
-    },
   },
 
   /* =========================== more projects =========================== */
   {
     projectTitle: "Relay",
-    description:
-      "How I run coding agents: a lead hands tickets to worker and reviewer agents, with a handoff file as the baton. fleetz, notez and beatz are built this way.",
+    description: "Relay is an orchestrator for agentic development.",
     tags: ["Agentic development", "Claude Code", "Workflow"],
     image: null,
     link: "#",
   },
   {
     projectTitle: "Audio Watermarking",
-    description:
-      "Experimental leak tracing: a different identifier hidden in each recipient's copy of a recording, meant to survive trimming and compression without being heard.",
+    description: "An experiment in tracing a recording back to the copy it came from.",
     tags: ["DSP", "Psychoacoustics", "Security", "JUCE / C++"],
     image: ["/pictures/wm-1.webp", "/pictures/wm-2.webp"],
     link: "#",
@@ -127,8 +86,7 @@ export const projects = [
   },
   {
     projectTitle: "askz",
-    description:
-      "A local LLM agent that answers team-status questions from a project board through read-only tools, with guest access that redacts names. An eval suite keeps it honest.",
+    description: "A narrow agent that answers a team's questions from a fixed set of data.",
     tags: ["Kotlin", "Ollama", "Tool calling", "Evals"],
     image: null,
     link: "#",
@@ -136,8 +94,7 @@ export const projects = [
   },
   {
     projectTitle: "syncz",
-    description:
-      "Watches shared config repos across machines and flags incoming changes without merging them. CLI plus a macOS menu-bar app.",
+    description: "Watches the Git repos I share between machines, such as my config and my pinz board. It tells me what changed on the other machines before I pull.",
     tags: ["Rust", "Swift", "Git", "macOS"],
     image: null,
     link: "#",
@@ -145,8 +102,7 @@ export const projects = [
   },
   {
     projectTitle: "glanze",
-    description:
-      "A menu-bar light for each running coding agent, so you see which one needs you without checking every terminal.",
+    description: "See which coding agent needs you from the macOS menu bar.",
     tags: ["Swift", "macOS", "Claude Code hooks"],
     image: null,
     link: "#",
@@ -154,8 +110,7 @@ export const projects = [
   },
   {
     projectTitle: "notez",
-    description:
-      "Notes and todos kept next to a project without committing them to it. Private, shared and scratch notes, searchable from the terminal.",
+    description: "Keep notes beside a repo and choose which ones travel with the code.",
     tags: ["Rust", "CLI", "Local-first"],
     image: [
       "/pictures/notez-local.webp",
@@ -167,16 +122,14 @@ export const projects = [
   },
   {
     projectTitle: "codez",
-    description:
-      "Look up any status or error code from the terminal: HTTP, exit codes, git, Docker, errno, and BLE HCI and ATT errors.",
+    description: "Look up an error code without leaving the terminal, from HTTP to Bluetooth ATT.",
     tags: ["Rust", "CLI", "TUI"],
     image: null,
     link: "https://github.com/Gaurgle/codez",
   },
   {
     projectTitle: "noiz-kmp",
-    description:
-      "noiz on a phone: one blob you touch to shape the sound. The Rust engine sits behind a C API and plays through Kotlin Multiplatform.",
+    description: "An Android prototype for shaping noise by touch, with Rust behind a Kotlin interface.",
     tags: ["Rust", "Kotlin Multiplatform", "Compose", "Android", "FFI"],
     image: null,
     link: "#",
@@ -184,8 +137,7 @@ export const projects = [
   },
   {
     projectTitle: "airwavez",
-    description:
-      "Design work on tools for running Auracast in practice: checking broadcasts, mapping coverage, and sharing audio in a venue.",
+    description: "A design for mapping Auracast coverage across a venue.",
     tags: ["LE Audio", "Auracast", "nRF5340", "System design"],
     image: null,
     link: "#",
@@ -193,24 +145,21 @@ export const projects = [
   },
   {
     projectTitle: "zalary",
-    description:
-      "Swedish salary maths in the terminal. Work backwards from a salary, take-home or invoice; income tax computed exactly to the 2026 tables.",
+    description: "Work backwards from take-home pay to a Swedish salary or invoice.",
     tags: ["Rust", "ratatui"],
     image: "/pictures/zalary.webp",
     link: "#",
   },
   {
     projectTitle: "repoz",
-    description:
-      "One command that shows which repos need pulling, which have unpushed commits, and where you left unfinished work.",
+    description: "Find unfinished changes across repositories when you switch machines.",
     tags: ["Bash", "GitHub CLI", "jq"],
     image: "/pictures/repoz.webp",
     link: "https://github.com/Gaurgle/repoz",
   },
   {
     projectTitle: "spaze",
-    description:
-      "Self-hosted team chat for the terminal, organised around projects. Messages are signed per device with Ed25519.",
+    description: "A terminal chat experiment with messages signed on each device.",
     tags: ["Rust", "WebSocket", "SQLite", "TUI"],
     image: null,
     wip: true,
@@ -218,17 +167,15 @@ export const projects = [
   },
   {
     projectTitle: "stdz",
-    description:
-      "A terminal reference for Kotlin and Android: searchable signatures, examples and common mistakes.",
+    description: "Look up Kotlin signatures and Android examples in the terminal.",
     tags: ["Rust", "ratatui", "Kotlin"],
     image: "/pictures/stdz.webp",
     link: "#",
   },
   {
     projectTitle: "Studio Tools",
-    description:
-      "Kotlin tools and service integrations at IMRSV that cut repetitive work. Some run in production; more are in development.",
-    tags: ["Kotlin", "API integrations", "Automation"],
+    description: "A Kotlin tool for IMRSV Music that automates studio tasks that are boring, repetitive and error-prone. Another tool drafts our weekly report for review in Slack.",
+    tags: ["Kotlin", "Slack", "AI", "Automation"],
     image: "/pictures/release-pipeline.webp",
     link: "#",
     wip: true,
@@ -237,8 +184,7 @@ export const projects = [
   },
   {
     projectTitle: "This Site",
-    description:
-      "A WebGL sky, light and scroll-driven motion around the work. Astro and React underneath; a small terminal hidden inside.",
+    description: "The clouds here are volumes drawn in WebGL. Click ROOS to open the hidden terminal.",
     tags: ["Astro", "React", "WebGL2", "Tailwind"],
     image: [
       "/pictures/portfolio-1.webp",

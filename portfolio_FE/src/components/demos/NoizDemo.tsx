@@ -5,7 +5,6 @@ import { type Binaural, type Noise, NoizEngine, type Rain } from "./noizAudio";
 const NOISES: Noise[] = ["off", "white", "pink", "brown"];
 const BINAURALS: Binaural[] = ["off", "delta", "theta", "alpha", "beta", "gamma"];
 const RAINS: Rain[] = ["off", "light", "calm", "heavy"];
-const BAR = 18; // slider width in cells
 const VIS_ROWS = 5;
 
 type Row = "noise" | "bin" | "rain";
@@ -29,17 +28,19 @@ export default function NoizDemo() {
     const [focus, setFocus] = useState<Row>("noise");
     const spectrum = useRef(new Uint8Array(128));
 
+    const [error, setError] = useState("");
     const audible = playing && onScreen && !muted;
     useEffect(() => {
         const e = engine.current;
         if (!e) return;
         if (!audible) return e.hush();
+        setError("");
         e.set({
             noise, noiseLevel: levels.noise,
             binaural, binLevel: levels.bin, tone: 300,
             rain, rainLevel: levels.rain,
             volume: 0.8,
-        });
+        }).catch(() => setError("Rain unavailable. Try another sound."));
     }, [audible, noise, binaural, rain, levels]);
     useEffect(() => () => engine.current?.close(), []);
 
@@ -60,6 +61,7 @@ export default function NoizDemo() {
 
     const onKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
         const key = e.key;
+        if (key === " " && e.target !== e.currentTarget) return;
         if (key === "n") pick(setNoise, "noise")(cycle(NOISES, noise));
         else if (key === "b") pick(setBinaural, "bin")(cycle(BINAURALS, binaural));
         else if (key === "r") pick(setRain, "rain")(cycle(RAINS, rain));
@@ -99,7 +101,8 @@ export default function NoizDemo() {
             </span>
             {list.map((v) => (
                 <button key={v} type="button" className="tui-hit"
-                        style={{ color: v === value ? C.text : C.surface1, fontWeight: v === value ? 700 : 400 }}
+                        aria-pressed={v === value} aria-label={`${row} ${v}`}
+                        style={{ color: v === value ? COLOUR[row] : C.subtext, fontWeight: v === value ? 700 : 400 }}
                         onClick={() => pick(set, row)(v)}>{v}</button>
             ))}
         </div>
@@ -107,17 +110,14 @@ export default function NoizDemo() {
     const slider = (row: Row, label: string, value: number, text: string) => (
         <div className="noiz-row" key={label}>
             <span className="noiz-label" style={{ color: COLOUR[row] }}> {label.padEnd(6)}</span>
-            <button type="button" className="tui-hit" aria-label={`${label} level`}
-                    onClick={(e) => {
-                        const box = e.currentTarget.getBoundingClientRect();
-                        const level = Math.max(0, Math.min(1, (e.clientX - box.left) / box.width));
-                        setLevels((v) => ({ ...v, [row]: level }));
-                        setFocus(row);
-                        void start();
-                    }}>
-                <span style={{ color: COLOUR[row] }}>{"━".repeat(Math.round(value * BAR))}</span>
-                <span style={{ color: C.surface1 }}>{"╌".repeat(BAR - Math.round(value * BAR))}</span>
-            </button>
+            <input type="range" min="0" max="1" step=".01" value={value}
+                   aria-label={`${label} level`} aria-valuetext={text} style={{accentColor: COLOUR[row]}}
+                   onChange={(event) => {
+                       const level = event.currentTarget.valueAsNumber;
+                       setLevels((v) => ({ ...v, [row]: level }));
+                       setFocus(row);
+                       start();
+                   }} />
             <span style={{ color: C.subtext }}> {text.padStart(5)}</span>
         </div>
     );
@@ -128,9 +128,9 @@ export default function NoizDemo() {
             <div className="noiz">
                 <div className="noiz-row">
                     <span style={{ color: C.lavender, fontWeight: 700 }}> noiz </span>
-                    <button type="button" className="tui-hit" style={{ color: playing ? C.green : C.overlay0 }}
+                    <button type="button" className="tui-hit" style={{ color: playing ? C.green : C.text }}
                             onClick={() => (playing ? setPlaying(false) : void start())}>
-                        {playing ? "▸ playing" : "▸ click a sound to listen"}
+                        {playing ? "Pause" : "Play mix"}
                     </button>
                 </div>
                 <div className="noiz-gap" />
@@ -141,8 +141,8 @@ export default function NoizDemo() {
                 {slider("noise", "noise", levels.noise, `${Math.round(levels.noise * 100)}%`)}
                 {slider("bin", "bin", levels.bin, `${Math.round(levels.bin * 100)}%`)}
                 {slider("rain", "rain", levels.rain, `${Math.round(levels.rain * 100)}%`)}
-                <div className="noiz-row" style={{ color: C.overlay0 }}>
-                    {" "}{noise}  vol 80%  {muted ? "muted" : "tone 300Hz"}
+                <div className="noiz-row" role="status" style={{ color: C.subtext }}>
+                    {error || (muted ? "Muted" : binaural !== "off" ? "300 Hz" : "")}
                 </div>
                 <div className="noiz-gap" />
                 <div className="noiz-vis" aria-hidden="true">
@@ -165,7 +165,7 @@ export default function NoizDemo() {
                     })}
                 </div>
                 <div className="noiz-gap" />
-                <div className="noiz-row">
+                <div className="noiz-row noiz-keys">
                     {[["n", "oise"], ["b", "in"], ["r", "ain"], ["m", "ute"], ["p", "lay"]].map(([k, rest]) => (
                         <span key={k} style={{ marginRight: "1.2ch" }}>
                             <span style={{ color: k === "m" ? C.green : k === "p" ? C.red : C.peach }}>{k}</span>

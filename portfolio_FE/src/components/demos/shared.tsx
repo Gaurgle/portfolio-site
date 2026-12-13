@@ -6,8 +6,8 @@ export const C = {
     mantle: "#181825",
     crust: "#11111b",
     surface0: "#313244",
-    surface1: "#45475a",
-    overlay0: "#6c7086",
+    surface1: "#596079",
+    overlay0: "#a1a8bc",
     subtext: "#a6adc8",
     text: "#cdd6f4",
     lavender: "#b4befe",
@@ -110,7 +110,7 @@ export function Terminal({ name, cols, rows, children, label, innerRef, onKeyDow
         <div ref={innerRef} className="tui-demo" role="group" aria-label={label}
              tabIndex={onKeyDown ? 0 : undefined} onKeyDown={onKeyDown}
              style={{ "--cols": cols, "--rows": rows } as React.CSSProperties}>
-            <div className="tui-bar"><span>~/</span>{name}<span className="tui-live">live replica</span></div>
+            <div className="tui-bar"><span>~/</span>{name}<span className="tui-live">{onKeyDown ? "interactive" : "sample data"}</span></div>
             <div className="tui-screen">{children}</div>
         </div>
     );

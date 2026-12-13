@@ -458,7 +458,8 @@ void main() {
     vec3 lens=lensField(gl_FragCoord.xy);
     // Part of that light is scattered by cloud and so lives in the scene the
     // lens bends and dims: the lens stands down along the ray (offBeam).
-    lens*=offBeam(base);
+    float outsideRay=offBeam(base);
+    lens*=outsideRay;
     base-=lens.yz*vec2(resolution.y/resolution.x,1.)*.03;
     split+=lens.yz*vec2(resolution.y/resolution.x,1.)*.006;
     vec4 red=texture(scene,base+split), green=texture(scene,base), blue=texture(scene,base-split);
@@ -472,6 +473,8 @@ void main() {
     float lift=coverAmount*reach*smoothstep(.15,.7,raw.a)*(1.-lens.x);
     vec3 beam=vec3(0.);
     float beamAlpha=0.;
+    // Both layers share the same stationary grain at the final pixel size.
+    float grain=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
     if(layer==0 && gleam>0.) {
         // Resample at the same warped coordinate as the cloud. Cloud opacity
         // occludes the clear-space view per channel, run-in included; the
@@ -479,7 +482,6 @@ void main() {
         vec3 light=clearSpaceLight(beamBase,beamSplit);
         beam=light*(1.-vec3(red.a,green.a,blue.a));
         // A fixed per-pixel offset breaks 8-bit steps in the dim falloff.
-        float grain=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5;
         beam=max(beam+grain/255.*smoothstep(0.,.004,max(beam.r,max(beam.g,beam.b))),0.)*.85;
         beamAlpha=max(beam.r,max(beam.g,beam.b));
     }
@@ -491,10 +493,15 @@ void main() {
     vec3 tint=mix(vec3(1.),skyTint,.15+.6*(1.-smoothstep(.2,.75,body)));
     // A cloud's rim: where the volume thins out into open space.
     float rim=smoothstep(.03,.22,raw.a)*(1.-smoothstep(.3,.7,raw.a));
-    // Thin-film sheen on the rim, shifting with where it sits on screen
-    // (the view angle), the curvature and the scroll.
-    vec3 sheen=film(dot(uv,vec2(.9,1.3))+curve.y*2.+progress*.6+skyTime*.012)*rim*.05;
-    vec4 shaded=vec4(raw.rgb*tint+sheen*raw.a,raw.a);
+    // Cloud density folds the spectrum into narrow bands. The prism lights
+    // up the folds along its path, leaving the rest of the sky at rest.
+    float lit=1.-outsideRay;
+    float phase=dot(uv,vec2(.9,1.3))+curve.y*2.+progress*.6+skyTime*.012;
+    vec3 sheen=film(phase+raw.a*.55)*rim*.12;
+    float fold=phase+raw.a*1.35+body*.22;
+    vec3 fringe=mix(vec3(.12,.79,1.),vec3(1.,.43,.13),.5+.5*cos(6.2832*fold));
+    sheen+=fringe*(.09+lit*.37)*rim*smoothstep(.1,.65,body);
+    vec4 shaded=vec4((raw.rgb*tint+sheen*raw.a)*(1.+grain*.125),raw.a);
     // Text over the sky: the cloud behind a settled text block is toned
     // down with a soft knee instead of being blacked out or carved away.
     // Bright parts are pressed down hardest and dim parts least, so its
@@ -630,14 +637,9 @@ function cloudPose(pass: CloudPass, desktop: boolean, aspect: number, life: numb
     return {size,depth,worldX,worldY,rotation};
 }
 
-/** Scroll, in screens, by which the hero and its opening cloud are gone;
- *  the gleam's run-in never begins before it. */
-const HERO_CLEAR = 1.3;
-
 /** Screens of scroll the light takes from the left edge to the prism. */
 const RUN_IN = .35;
-/** Screens over which the flight makes up a run-in that started late. */
-const CATCH_UP = 1.85;
+const FLIGHT_SPAN = 1.05;
 
 /** Run-in progress at t (0..1 of the run-in) for a run-in `length` long: the
  * light crosses open sky fast, brakes as it enters the cloud, and meets the
@@ -832,59 +834,12 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
     const sections=Array.from(document.querySelectorAll<HTMLElement>("[data-section]:not(#home)"))
         .filter(section=>getComputedStyle(section).position!=="fixed");
     let entrance=0, pageEnd=Infinity;
-    // The featured strip pins for many screens of scroll, and the weather
-    // travels with scroll: at full pace a cloud that is overhead when the
-    // chapter opens has crossed and dispersed long before the last project,
-    // leaving the sky empty behind it. Inside the strip (calmFrom..calmTo, in
-    // screens of scroll) the weather moves at a fraction of its pace, so that
-    // cloud stays through all the projects. The stage is cleared again for
-    // the listing: over the last calmTail screens of the pin (the settle
-    // beat and the pile's exit) the weather catches up, so that the whole
-    // pin spends PIN_WEATHER screens of weather. That is what the clouds
-    // after the strip (listing, contact) were composed against, whatever
-    // the strip's own length.
-    const showcase=document.querySelector<HTMLElement>("#projects [data-hscroll]");
-    const CALM_PACE=.3, PIN_WEATHER=3.1;
-    let calmFrom=Infinity, calmTo=Infinity, calmTail=1.5, tailPace=1;
-    // The weather, and the cloud the journey's light is launched from, were
-    // composed against the page with the hero pinned for half a screen. The
-    // hero now holds longer for its curtain; the weather waits out the extra
-    // hold, so every cloud still meets the content it was placed for.
+    // Anchor the cloud approach to the hero curtain. The work selector and
+    // index flow freely, so neither consumes extra screens of weather.
     const WEATHER_HERO_PIN=.5;
-    const heroPin=parseFloat(document.querySelector<HTMLElement>("#home")?.dataset.pin ?? "");
-    const heroHold=Number.isFinite(heroPin) ? Math.max(0,heroPin-WEATHER_HERO_PIN) : 0;
-    // The weather after the journey was composed against five journey
-    // stops. With fewer, the journey's pin is shorter, and everything after
-    // it would meet the weather early. The missing stops' worth of weather
-    // is made up while the journey's stops are on stage (stopsFrom..stopsTo,
-    // in screens of scroll), after the light's passage through its cloud at
-    // the journey's top, so that passage and everything downstream meet the
-    // clouds they were composed with.
-    const journeyStack=document.querySelector<HTMLElement>("#journey [data-cardstack]");
-    const journeyStops=journeyStack?.querySelectorAll("[data-stack-card]").length ?? 0;
-    const COMPOSED_STOPS=5;
-    let stopsFrom=Infinity, stopsTo=Infinity, stopsExtra=0;
-    const journeyCatchUp=(at: number)=>stopsExtra*clamp01((at-stopsFrom)/Math.max(stopsTo-stopsFrom,1e-3));
-    // The weather was composed against an about chapter about 1.4 screens
-    // long, scrolling past. It now pins its passages like the journey and
-    // runs longer, so the weather gives up the difference on the way in
-    // (from the top of the page to the pin, aboutFrom, in screens of
-    // scroll), while the hero still fills the screen. Through the pin itself
-    // it runs at full pace, so its clouds pass behind the text as they do
-    // in the journey instead of hanging there, and the clouds after it
-    // still meet the content they were placed for.
-    const aboutStack=document.querySelector<HTMLElement>("#about [data-cardstack]");
-    const COMPOSED_ABOUT=1.4;
-    let aboutFrom=Infinity, aboutExtra=0;
-    const aboutHold=(at: number)=>aboutExtra*clamp01(at/Math.max(aboutFrom,1e-3));
-    /** Scroll as the weather experiences it: continuous, slowed on the way
-     *  into the about pin by its extra length, made up over the journey's
-     *  stops, slowed in the strip, hurried over its tail, and started once
-     *  the hero has let go of the page. */
-    const weatherScroll=(at: number)=>Math.max(0,
-        (at<=calmFrom ? at : calmFrom+(Math.min(at,calmTo)-calmFrom)*CALM_PACE
-            +Math.min(Math.max(0,at-calmTo),calmTail)*tailPace+Math.max(0,at-calmTo-calmTail))
-        +journeyCatchUp(at)-aboutHold(at)-heroHold);
+    const heroPin=Number(document.querySelector<HTMLElement>("#home")?.dataset.pin ?? 0);
+    const heroHold=Math.max(0,heroPin-WEATHER_HERO_PIN);
+    const weatherScroll=(at: number)=>Math.max(0,at-heroHold);
     let width=0, height=0, frame=0, last=0, elapsed=0, disposed=false, portalEdge=0;
     const resize = () => {
         const w=canvas.clientWidth, h=canvas.clientHeight;
@@ -909,14 +864,14 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
     const hour=new Date().getHours();
     const night=hour<8 || hour>=21;
     const projects=document.querySelector<HTMLElement>("#projects");
-    const listingEl=document.querySelector<HTMLElement>(".more-projects-stage");
+    const listingEl=document.getElementById("index");
     // Lightning inside the cloud over the projects chapter. Seeded, like the
     // noise, so the storm repeats from visit to visit.
     const storm={next:0,start:-Infinity,lag:0,pulses:[] as {at: number; power: number}[],
         spots:[[0,0,0],[0,0,0]],seed:9157};
     const stormRandom=()=> { storm.seed=(Math.imul(storm.seed,1664525)+1013904223)|0; return (storm.seed>>>8)/16777216; };
-    const journey=document.querySelector<HTMLElement>("#journey");
-    const journeyCards=journey?.querySelector<HTMLElement>(".stack-area");
+    const about=document.getElementById("about");
+    const intro=about?.querySelector<HTMLElement>("[data-lens]");
     const lensElements=Array.from(document.querySelectorAll<HTMLElement>("[data-lens]"));
     const contactPanel=document.querySelector<HTMLElement>(".contact-panel");
     // Small text that sits over the sky with no clearing of its own
@@ -993,35 +948,23 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
         previousPageScroll=pageScroll;
         // The ambient shimmer keeps mobile drawing, but between scroll changes
         // it only resamples the cached clouds instead of ray-marching again.
-        const journeyTop=journey ? journey.getBoundingClientRect().top/height : Infinity;
-        // The flight was composed with the head reaching the prism as the
-        // journey's top passes 1.4 screens (composedPrism). The light enters
-        // a cloud that is already there: the run-in waits until the ambient
-        // weather has fully formed (the ramp in the volume loop below), then
-        // crosses from the left edge in RUN_IN screens, braking as it enters
-        // the cloud. Where that pushes the prism past its composed moment,
-        // the flight makes the lag up over CATCH_UP screens, so the journey
-        // downstream sees the light where it was composed.
-        const composedPrism=Math.max(0,scroll+journeyTop-.6)+.6-1.4;
-        const cloudReady=heroHold+(desktop.matches ? .85 : 1.1)+.5;
-        const runInStart=Math.max(cloudReady+.05,HERO_CLEAR);
-        const prismAt=Math.max(composedPrism,runInStart+RUN_IN);
-        // The light's world frame is the carrier cloud's pose in the middle
-        // of the light's passage through it (the journey's top 0.6 screens
-        // up). The light is fixed in the world while the cloud drifts on, so
-        // posing it at the prism moment instead left the passage running
-        // beside the cloud rather than through it. A fixed scroll position,
-        // so the frame and the clock cannot drift apart between reloads,
-        // fast scrolling or resizing. Reduced motion launches from the frozen
-        // frame itself (weather 0), so its still light sits in a cloud that
-        // is on screen.
-        const launchScroll=motion ? composedPrism+.8 : 0;
-        const lag=prismAt-composedPrism;
+        // Aim the split at the open sky alongside the introduction. Keep
+        // the launch inside the first cloud's lifetime, even on short screens.
+        const aboutAt=about ? scroll+about.getBoundingClientRect().top/height : 3;
+        const cloudReady=heroHold+(desktop.matches ? 1.35 : 1.6);
+        const prismAt=Math.max(cloudReady+RUN_IN,Math.min(aboutAt-.85,2.5));
+        const runInStart=prismAt-RUN_IN;
+        const launchScroll=motion ? prismAt+.55 : 0;
         const runInLength=gleamLead/GLEAM_PACE;
         leadInUse=gleamLead;
+        // Spread the released beam over the horizontal bio. Arrival stays
+        // fixed, so the white ray still splits as the first passage settles.
+        const hold=about ? Math.max(0,about.offsetHeight/height-1) : 0;
+        const pastSplit=Math.max(0,scroll-aboutAt);
+        const flightScroll=scroll-Math.min(pastSplit,hold)*.7;
         const opticalTarget=!motion ? frozenGleam(runInLength) : scroll<prismAt
-            ? runIn(clamp01((scroll-runInStart)/(prismAt-runInStart)),runInLength,(prismAt-runInStart)/2)
-            : runInLength+(scroll-composedPrism)/2-lag/2*(1-smooth((scroll-prismAt)/CATCH_UP));
+            ? runIn(clamp01((scroll-runInStart)/(prismAt-runInStart)),runInLength,RUN_IN/FLIGHT_SPAN)
+            : runInLength+(flightScroll-prismAt)/FLIGHT_SPAN;
         const opticalMoving=Math.abs(opticalTarget-opticalProgress)>.0005;
         opticalProgress=last===0 || !motion ? opticalTarget
             : opticalProgress+(opticalTarget-opticalProgress)*(1-Math.exp(-step*10));
@@ -1036,29 +979,6 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
                 return top>.15 && top<.9 ? Math.sin((top-.15)/.75*Math.PI)**2 : 0;
             })) : 0;
             pageEnd=(document.documentElement.scrollHeight-window.innerHeight)/height;
-            if(aboutStack) {
-                const box=aboutStack.getBoundingClientRect();
-                aboutFrom=scroll+box.top/height;
-                aboutExtra=Math.max(0,box.height/height-COMPOSED_ABOUT);
-            }
-            if(journeyStack && journeyStops>0) {
-                // Stops are ~0.65 screens each on desktop, 0.6 on phones
-                // (smoothScroll.ts measureCardStacks).
-                const box=journeyStack.getBoundingClientRect();
-                stopsFrom=scroll+box.top/height+.45;
-                stopsTo=Math.max(stopsFrom,scroll+box.bottom/height-1);
-                stopsExtra=Math.max(0,COMPOSED_STOPS-journeyStops)*(desktop.matches ? .65 : .6);
-            }
-            if(showcase) {
-                const box=showcase.getBoundingClientRect();
-                calmFrom=scroll+box.top/height;
-                // Phones keep their deck's own weather: a full-pace tail of
-                // 1.5 screens, as composed.
-                calmTail=desktop.matches ? .8 : 1.5;
-                calmTo=Math.max(calmFrom,calmFrom+box.height/height-1-calmTail);
-                tailPace=desktop.matches
-                    ? Math.max(1,(PIN_WEATHER-(calmTo-calmFrom)*CALM_PACE)/calmTail) : 1;
-            }
         }
         const opening=motion ? Math.min(1,scroll/1.15) : 1;
         // Section entrances lift a cloud in front of the content. The hero
@@ -1121,10 +1041,7 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
         gl.uniform1i(uniforms.steps,desktop.matches?64:32);
         const active=desktop.matches?clouds:[clouds[0]];
         // Back-to-front ordering changes as volumes pass and recycle.
-        // Screens of scroll per pass, per volume. Tuned to the page length: on
-        // desktop the near volume must be condensing as the projects chapter
-        // opens (about 7.5 screens in), so the storm has a cloud to live in.
-        // Phones keep their own pace; their page runs shorter and lighter.
+        // Keep the first volume behind the work and the second behind the index.
         const cycles=desktop.matches ? [7,8.6] : [9,11];
         const ambientPasses=(atScroll: number): CloudPass[]=>active.map((c,i)=> {
             const travel=atScroll/cycles[i]+c.phase;
@@ -1144,7 +1061,7 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
         // the point where the ray clears the card stack, whatever the layout.
         // Handheld layouts have no such margin, so they get no glare at all.
         const glintFacing=launch && desktop.matches ? facingWhereRayCrosses(launch,beamPaths,
-            width/height,clearOfCards(journeyCards,width)/width) : NO_GLARE;
+            width/height,clearOfCards(intro,width)/width) : NO_GLARE;
         const uploadLight=(locations: Record<string,WebGLUniformLocation|null>)=> {
             gl.uniform1f(locations.gleam,opticalActive && launch ? 1 : 0);
             if(!launch) return;
@@ -1196,8 +1113,7 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
         // stays over the featured projects. Desktop only: phones redraw
         // their sky on scroll alone, so a flash there could never play out.
         const projectsTop=projects ? projects.getBoundingClientRect().top/height : Infinity;
-        // The storm lasts as long as the calmed weather does: to the last project.
-        const stormEnd=Number.isFinite(calmTo) ? calmTo : scroll+projectsTop+2;
+        const stormEnd=aboutAt;
         const stormGate=idleAnimate ? smooth((.5-projectsTop)/.5)*(1-smooth((scroll-(stormEnd-.8))/.8)) : 0;
         // The two nearest ambient clouds answer each other: the second
         // repeats the strike a moment after the first. A cloud still
@@ -1294,7 +1210,7 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
                 ? .52+.48*clamp01((1-progress)/.44)
                 : growth*growth*(3-2*growth);
             gl.uniform1f(uniforms.formation,formation);
-            const strength=hero ? .72+.26*smooth(progress/.35)
+            const strength=hero ? .59+.39*smooth(progress/.35)
                 : finale ? .85 : desktop.matches ? .98 : .6;
             gl.uniform1f(uniforms.strength,strength);
             gl.uniform1f(uniforms.flash,bolt.flash);
@@ -1386,7 +1302,7 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
             // The loading screen shows ROOS alone; the rays rise as it lifts.
             if(document.documentElement.classList.contains("is-loading")) revealed=now;
             const arrival=smooth((now-revealed-150)/1400);
-            burst.draw(pointerAt,arrival*(1-scrub)**1.4,desktop.matches,step);
+            burst.draw(pointerAt,.62*arrival*(1-scrub)**1.4,desktop.matches,step);
         }
         // Read the finished sky behind each adaptive element: one row of
         // pixels through its middle, every third frame. Desktop only; the
@@ -1440,8 +1356,10 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
     const lost = (event: Event) => {
         event.preventDefault();
         contextLost = true;
+        document.documentElement.removeAttribute("data-cloud-light");
         cancelAnimationFrame(frame);
     };
+    document.documentElement.setAttribute("data-cloud-light","");
     resize();render(performance.now());
     window.addEventListener("resize",resize);
     window.addEventListener("pointermove",pointerMove,{passive:true});
@@ -1451,6 +1369,7 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
     canvas.addEventListener("webglcontextlost",lost);
     return () => {
         disposed=true;cancelAnimationFrame(frame);
+        document.documentElement.removeAttribute("data-cloud-light");
         window.removeEventListener("resize",resize);
         window.removeEventListener("pointermove",pointerMove);
         document.documentElement.removeEventListener("pointerleave",pointerGone);
