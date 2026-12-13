@@ -1,0 +1,85 @@
+---
+import { projectFlows } from "../data/projectFlows";
+import { projectDiagrams } from "../data/projectDiagrams";
+import Diagram from "./Diagram.astro";
+
+interface Props { app: keyof typeof projectFlows }
+const { app } = Astro.props;
+const flow = projectFlows[app];
+const title = app === "bluetooth" ? "Bluetooth LE" : app === "studio" ? "IMRSV Music" : app;
+const List = app === "studio" ? "ul" : "ol";
+---
+<article class="work-section flow" data-app={app}>
+        <div class="subject">
+            <a href={`/?work=${app}#projects`} class="back project-back" aria-label={`Back to ${title} in Work`}>
+                <svg width="20" height="14" viewBox="0 0 20 14" stroke="currentColor" fill="none" aria-hidden="true"><path d="M7 1L1 7L7 13M1 7H20"/></svg>
+                Back
+            </a>
+            <h1>{flow.title}</h1>
+        </div>
+        <List class="diagram" role="list">
+            {flow.steps.map(([name, text], i) => (
+                <li>
+                    {app === "studio" && i === 1 && (
+                        <svg class="branches" viewBox="0 0 100 200" preserveAspectRatio="none" fill="none" aria-hidden="true">
+                            <path d="M0 100 C58 100 42 0 100 0" stroke="#abd4fa" />
+                            <path d="M0 100 H100" stroke="#f4f6ff" />
+                            <path d="M0 100 C58 100 42 200 100 200" stroke="#ffd1a4" />
+                        </svg>
+                    )}
+                    <h2>{name}</h2>
+                    <p>{text}</p>
+                </li>
+            ))}
+        </List>
+        {"link" in flow && <a class="source" href={flow.link}>{flow.source} ↗</a>}
+        {app in projectDiagrams && <div class="art"><Diagram name={app} /></div>}
+    </article>
+
+<style>
+    .flow {
+        display:grid;
+        grid-template-columns:42% 1fr;
+        column-gap:8%;
+        align-content:center;
+        min-height:calc(100svh - 9rem);
+        padding-block:clamp(2rem,7svh,6rem);
+    }
+    h1 {font-size:clamp(2.55rem,4.7vw,4.8rem);font-weight:860;line-height:1.02;letter-spacing:-.05em;margin-top:1.1rem;text-wrap:balance;}
+    .diagram {grid-area:1/2/4/3;margin-top:1rem;}
+    li {position:relative;padding-left:clamp(1.7rem,3vw,3rem);--point:clamp(.75rem,1.09vw,1.04rem);}
+    li:not(:last-child) {padding-bottom:clamp(2rem,5.6svh,4rem);}
+    h2 {font-size:clamp(1.35rem,1.95vw,1.85rem);line-height:1.12;font-weight:730;letter-spacing:-.03em;}
+    p {font-size:clamp(1rem,1.36vw,1.22rem);line-height:1.48;color:var(--cloud-shade);max-width:45ch;margin-top:.5rem;text-wrap:pretty;}
+    /* A path for a sequence, separate branches for areas of work. */
+    li::after,ol li:not(:last-child)::before {content:"";position:absolute;left:0;top:var(--point);}
+    li::after {width:.5rem;height:.5rem;translate:-50% -50%;border-radius:50%;background:white;box-shadow:-2px 0 3px #8ce2ff,2px 0 3px #ffae79,0 0 18px #addaff88;}
+    ol li:not(:last-child)::before {height:100%;width:1px;background:linear-gradient(#ffce998c,#fff5,#91d5ff91);}
+    ul.diagram {display:grid;grid-auto-rows:1fr;}
+    .branches {position:absolute;width:15%;height:200%;top:var(--point);left:0;translate:-100% -50%;overflow:visible;opacity:.7;}
+    .branches path {vector-effect:non-scaling-stroke;}
+    [data-app=studio] .subject {grid-area:1/1/3/2;align-self:center;padding-bottom:7rem;}
+    .source {justify-self:start;align-self:end;color:var(--cloud-shade);text-decoration:underline;text-underline-offset:.3rem;line-height:2.75rem;}
+    a:hover {color:white;}
+    /* The picture fills the space under the title and may use part of the gutter. */
+    .art {grid-area:2/1;width:114%;margin-top:clamp(2rem,6svh,4rem);}
+    .source {grid-area:3/1;}
+    @media(max-width:850px) {
+        .flow {display:block;width:min(95%,38rem);padding-block:1rem calc(5rem + env(safe-area-inset-bottom));}
+        [data-app=studio] .subject {padding-bottom:0;}
+        h1 {font-size:clamp(2.1rem,8vw,3rem);margin-top:.7rem;}
+        .diagram {margin:2.4rem 0 0 .4rem;}
+        li:not(:last-child) {padding-bottom:1.65rem;}
+        ul.diagram {margin-left:1.75rem;}
+        .branches {width:1.4rem;}
+        .source {display:inline-block;margin-top:1.4rem;}
+        .art {width:auto;margin:2.4rem 0 0 .4rem;}
+    }
+    @media(max-width:480px) and (max-height:740px) {
+        .flow {padding-top:0;}
+        .diagram {margin-top:1.5rem;}
+        li:not(:last-child) {padding-bottom:1.1rem;}
+        p {margin-top:.25rem;line-height:1.36;}
+        .source {margin-top:.7rem;}
+    }
+</style>

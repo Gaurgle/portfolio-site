@@ -6,7 +6,7 @@ const {isHome = false} = Astro.props;
      no filter. -->
 <header
     id="site-header"
-    class="sticky top-0 z-50 pb-2 md:pb-0">
+    class:list={["sticky top-0 z-50 pb-2 md:pb-0", { "home-header": isHome }]}>
 
     <div class="relative overflow-hidden">
         <nav class="grid grid-cols-[1fr_auto_1fr] items-center gap-4 px-4 h-16 md:h-20">

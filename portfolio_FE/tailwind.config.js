@@ -5,7 +5,7 @@ export default {
     ],
     theme: {
         fontFamily: {
-            sans: ["Inter", "system-ui", "-apple-system", "sans-serif"],
+            sans: ["var(--text-font)"],
             mono: ['"Victor Mono"', "ui-monospace", "SFMono-Regular", "Menlo", "Monaco", "Consolas", "monospace"],
         },
         extend: {

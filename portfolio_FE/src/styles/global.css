@@ -1,17 +1,9 @@
-/* Self-hosted fonts under the SIL Open Font License. Space Grotesk carries
-   headings and sidebar links; Inter carries reading text. Victor Mono and
-   its box-glyph subset retain the original ROOS artwork. */
+/* The block headings share the ROOS box glyphs. Figtree handles prose,
+   navigation and project names at different weights. */
 @font-face {
-    font-family: "Inter";
-    src: url("/fonts/inter-latin-var.woff2") format("woff2");
-    font-weight: 100 900;
-    font-style: normal;
-    font-display: swap;
-}
-@font-face {
-    font-family: "Space Grotesk";
-    src: url("/fonts/space-grotesk-latin-var.woff2") format("woff2");
-    font-weight: 300 700;
+    font-family: "Figtree";
+    src: url("/fonts/figtree.woff2") format("woff2");
+    font-weight: 300 900;
     font-style: normal;
     font-display: swap;
 }
@@ -84,8 +76,13 @@
 /* Running text keeps the original spacing and reading rhythm. */
 body {
     font-stretch: normal;
-    letter-spacing: 0.005em;
+    letter-spacing: -.012em;
     font-optical-sizing: auto;
+}
+
+:root {
+    --text-font: "Figtree", system-ui, sans-serif;
+    --display-font: var(--text-font);
 }
 
 @tailwind base;
@@ -94,7 +91,7 @@ body {
 
 h1, h2, h3, h4, h5, h6,
 .passage-head, .beam-title, .section-head, .project-title {
-    font-family: "Space Grotesk", system-ui, sans-serif;
+    font-family: var(--display-font);
 }
 
 
@@ -155,8 +152,7 @@ html.is-skipping :is(body > header, #sidebar, #chapter-rail, #scroll-progress,
 /* ROOS arrives while the loading screen stands: its ghost draws itself in
    dark grey from the ground up, then the white mark rises over it the same
    way, resolving from a soft, dispersed haze into the sharp glyphs, the
-   same diffused prism look the clouds wear, with its reflection unfolding
-   from the ground line as its mirror. Plays on every arrival at home. */
+   same diffused prism look the clouds wear. Plays on every arrival at home. */
 /* While the loading screen stands in black: the mark's ghost in dark grey
    where it will rise. Its outline (the box pieces) shows at once; its body
    (the solid blocks, the second copy) fills in from the ground up over the
@@ -208,12 +204,8 @@ html.is-loading .hero-mark-ghost-fill {
     background: rgba(255, 250, 240, .045);
 }
 html.is-rising #arrival-flash {
-    /* Started with the sweep and the resolve, no delay: its peak is the
-       moment the fill completes and the haze is gone (50% of their 1.4s
-       clock, 0.7s, see roos-resolve), the one anchor all three share.
-       Its own clock is longer only so the fade-out can run 3s: it ends
-       exactly as is-rising is dropped (index.astro, 3.7s). */
-    animation: arrival-flash 3.7s linear both;
+    /* The flash and the world finish their fade together. */
+    animation: arrival-flash 1.4s linear both;
 }
 /* The rise tracks the fill: from the sweep's first frame the screen
    brightens with the mark, slowly at first and steeply at the end (the
@@ -224,7 +216,7 @@ html.is-rising #arrival-flash {
         opacity: 0;
         animation-timing-function: cubic-bezier(.9, 0, 1, .2);
     }
-    16.9% {
+    45% {
         opacity: 1;
         animation-timing-function: linear;
     }
@@ -240,8 +232,7 @@ html.reduced-motion #arrival-flash {
    sky's shaders compile and the fonts land, so the rise never shares the
    GPU with that work. Without the loading screen (a return to home) it
    simply plays from the start. */
-html.is-loading:not(.is-rising) :is(.hero-mark-sky, .hero-mark-sky .hero-mark-glyphs,
-    .hero-mark-ground) {
+html.is-loading:not(.is-rising) :is(.hero-mark-sky, .hero-mark-sky .hero-mark-glyphs) {
     animation-play-state: paused;
 }
 .hero-mark-sky {
@@ -253,55 +244,6 @@ html.is-loading:not(.is-rising) :is(.hero-mark-sky, .hero-mark-sky .hero-mark-gl
     top: 0;
     left: 0;
     right: 0;
-}
-/* The ground: the mark's radiance mirrored below the line, blurred and
-   fading with distance, always clipped at the line. It sweeps in with the
-   mark, in step at the line, and fades away once the mark stands: there is
-   no ground in space, only the light the mark threw while it arrived. */
-.hero-mark-ground {
-    position: absolute;
-    top: 118%;
-    /* Three times the mark's width: the perspective throws the far rows
-       well past the glyphs, and the blur needs room beyond that, or the
-       box cuts the reflection square at its sides. */
-    left: -100%;
-    right: -100%;
-    pointer-events: none;
-    clip-path: inset(0 -80px -80px -80px);
-    /* The ground is a plane hinged on the line and tilted toward the
-       viewer in perspective (em: the glyphs' own size). Whatever lies on
-       the line is exactly the mark's width; the further down the plane,
-       the wider, as light thrown from behind the mark onto a floor. The
-       glyphs travel inside this fixed plane, so the base never moves. */
-    transform: perspective(9em) rotateX(35deg);
-    transform-origin: top center;
-    /* Brightest at the line under the mark, fading with distance only:
-       the perspective plane keeps its straight edges, and the blur alone
-       softens them. */
-    -webkit-mask-image: linear-gradient(to bottom,
-        rgba(0, 0, 0, .24), rgba(0, 0, 0, .1) 45%, transparent 75%);
-    mask-image: linear-gradient(to bottom,
-        rgba(0, 0, 0, .24), rgba(0, 0, 0, .1) 45%, transparent 75%);
-    animation: roos-sweep-ground 1.4s cubic-bezier(.4, 0, .2, 1) both,
-        roos-reflection-fade .9s ease-out 1.95s both;
-}
-.hero-mark-ground pre {
-    /* Flipped about the bottom row, which is the row that meets the line. */
-    transform-origin: bottom center;
-    filter: blur(8px)
-        drop-shadow(-4px 0 4px rgba(255, 150, 40, 0.45))
-        drop-shadow(4px 0 4px rgba(95, 110, 255, 0.45));
-    /* Flipped about the bottom row (the stretch 1.18 squashed to .8:
-       .944) and seated with that row on the line. */
-    transform: translateY(-100%) scaleY(-.944);
-}
-@keyframes roos-reflection-fade {
-    0% {
-        opacity: 1;
-    }
-    100% {
-        opacity: 0;
-    }
 }
 /* Filter and clip only: both run on the compositor, so the sweep stays
    smooth while the main thread is busy compiling the sky. Animating
@@ -326,19 +268,6 @@ html.is-loading .hero-mark-sky .hero-mark-glyphs {
     }
     100% {
         clip-path: inset(-80px -80px -80px -80px);
-    }
-}
-/* The reflection unfolds from the hinge downward as the mirror of that:
-   the mark's edge rises from its visual bottom at 1.18H + 80px over
-   H + 160px, so the reflection's edge, squashed to .8, runs from
-   .144H - 64px to .944H + 64px. Its bottom inset is H minus that. The
-   clip is in the plane's own coordinates, before the perspective. */
-@keyframes roos-sweep-ground {
-    0% {
-        clip-path: inset(-80px -80px calc(85.6% + 64px) -80px);
-    }
-    100% {
-        clip-path: inset(-80px -80px calc(5.6% - 64px) -80px);
     }
 }
 /* The dispersed fringe is a filter list of the same shape in every frame
@@ -481,6 +410,10 @@ html.is-loading .hero-mark-sky .hero-mark-glyphs {
         rgb(0 0 0 / var(--shade)) calc(100% - 3px), transparent);
     --shade: 0.9;
 }
+/* Home has only the social links on the right. Leave the titles in open sky. */
+#site-header.home-header::before {
+    background:radial-gradient(ellipse 9rem 4rem at calc(100% - 3rem) 2rem, #000c, transparent);
+}
 @media (min-width: 768px) {
     #site-header::before {
         --shade: 0.62;
@@ -553,11 +486,11 @@ html.is-loading .hero-mark-sky .hero-mark-glyphs {
     mix-blend-mode: screen;
 }
 
-/* Sidebar links share the heading face at the original reading size. */
+/* Keep the small navigation in the text face. */
 #sidebar .nav-link {
-    font-family: "Space Grotesk", system-ui, sans-serif;
-    font-size: 0.9375rem;
-    font-weight: 500;
+    font-family: var(--text-font);
+    font-size: 1.06rem;
+    font-weight: 475;
     letter-spacing: 0.01em;
 }
 
@@ -903,7 +836,7 @@ html.lenis, html.lenis body { height: auto; }
     inset: -220px;
     z-index: 80;
     pointer-events: none;
-    opacity: 0.018;
+    opacity: 0.043;
     background: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     background-size: 220px 220px;
     will-change: transform;
@@ -945,10 +878,9 @@ html.lenis, html.lenis body { height: auto; }
 }
 
 /* Hero dissolve: [data-hero-scrub] (the pinned viewport) carries --scrub;
-   .hero-boom inflates to swallow the screen as it fades; the tagline
-   dissolves with small glitch shifts. Scale + fade run
+   .hero-boom inflates to swallow the screen as it fades. Scale + fade run
    everywhere; the large ROOS blur is desktop-only to spare phone GPUs. */
-/* Keep the expanding name in front of both glitching text lines. */
+
 [data-hero-scrub] {
     isolation: isolate;
 }
@@ -965,83 +897,6 @@ html.lenis, html.lenis body { height: auto; }
         will-change: opacity, transform, filter;
     }
 }
-/* A dark halo keeps the grey lines legible when a cloud drifts behind
-   them; black text would vanish wherever no cloud is rendered. */
-.hero-tagline {
-    position: relative;
-    z-index: 0;
-    font-weight: 400;
-    font-stretch: 118%;
-    letter-spacing: 0.01em;
-    text-shadow: var(--halo);
-}
-/* Scroll controls both effects so they reverse cleanly. Diffuse and recede
-   first, then glitch. Independent scale preserves the jitter translations. */
-[data-hero-scrub] .hero-tagline {
-    animation: hero-tagline-dissolve 1s linear both paused;
-    animation-delay: calc(var(--scrub, 0) * -1s);
-}
-[data-hero-scrub] .hero-tag {
-    display: inline-block;
-    animation: hero-text-jitter 1s steps(1, end) both paused;
-    animation-delay: calc(var(--scrub, 0) * -1s);
-}
-@keyframes hero-text-jitter {
-    0%, 16%, 20%, 26%, 40%, 100% { transform: translate(0, 0); }
-    18%, 28% { transform: translate(calc(var(--glitch-direction, 1) * 3px), -1px); }
-    23%, 34% { transform: translate(calc(var(--glitch-direction, 1) * -4px), 1px); }
-    31%, 37% { transform: translate(calc(var(--glitch-direction, 1) * 5px), -2px); }
-}
-@keyframes hero-tagline-dissolve {
-    0% {
-        opacity: 1;
-        filter: blur(0);
-        scale: 1;
-        text-shadow: var(--halo);
-    }
-    4% {
-        opacity: 0.95;
-        filter: blur(1px);
-        scale: 0.98;
-    }
-    8% {
-        opacity: 0.9;
-        filter: blur(2px);
-        scale: 0.96;
-    }
-    16% {
-        opacity: 0.8;
-        filter: blur(2px);
-        scale: 0.96;
-        text-shadow: var(--halo);
-    }
-    18% {
-        opacity: 0.75;
-        filter: blur(2px);
-        scale: 0.96;
-        text-shadow: -4px 0 1px rgb(70 190 255 / 0.8), 4px 0 1px rgb(255 70 90 / 0.7);
-    }
-    21% { opacity: 0.3; }
-    24% {
-        opacity: 0.7;
-        filter: blur(2.5px);
-        scale: 0.95;
-        text-shadow: 5px 0 2px rgb(70 190 255 / 0.8), -5px 0 2px rgb(255 70 90 / 0.7);
-    }
-    28% { opacity: 0.25; }
-    31% {
-        opacity: 0.5;
-        filter: blur(3.5px);
-        scale: 0.93;
-        text-shadow: -6px 0 2px rgb(70 190 255 / 0.7), 6px 0 2px rgb(255 70 90 / 0.6);
-    }
-    40%, 100% {
-        opacity: 0;
-        filter: blur(9px);
-        scale: 0.88;
-        text-shadow: -10px 0 8px rgb(70 190 255 / 0), 10px 0 8px rgb(255 70 90 / 0);
-    }
-}
 /* Mobile: smaller inflation (smaller composited textures) and no heavy
    text-shadow glow on the scaling layer - keeps the explosion at 60fps */
 @media (max-width: 1023px) {
@@ -1053,19 +908,16 @@ html.lenis, html.lenis body { height: auto; }
     }
 }
 
-/* Chapter mark: Space Grotesk in cloud
-   white. The type is sized from the mark's width (--cm-size, cqw), so the
+/* The chapter mark is sized from the mark's width (--cm-size, cqw), so the
    longer line spans it once the letters have settled. */
-/* Space Grotesk has no width axis. Keep its metrics fixed while the
-   surrounding prism light follows the scroll. */
 .chapter-mark {
     container-type: inline-size;
 }
 .chapter-mark .cm-title {
     margin: 0;
-    font-family: "Space Grotesk", system-ui, sans-serif;
+    font-family: var(--display-font);
     font-size: var(--cm-size);
-    font-weight: 700;
+    font-weight: 900;
     font-stretch: normal;
     line-height: 1.02;
     letter-spacing: -0.01em;
@@ -1282,20 +1134,12 @@ html.lenis, html.lenis body { height: auto; }
     z-index: 45;
     display: flex;
     padding: 3px 0.75rem env(safe-area-inset-bottom);
-    background: linear-gradient(to bottom, transparent, rgb(0 0 0 / 0.62) 3px);
+
     font-size: 0.875rem;
     font-weight: 500;
     letter-spacing: 0.01em;
-    /* Rises in with the scroll once the reader is on their way (--rail-reveal,
-       the rail's script): out of sight over the hero. */
-    opacity: var(--rail-reveal, 0);
-    transform: translate3d(0, calc((1 - var(--rail-reveal, 0)) * 100%), 0);
-}
-.chapter-rail.is-lowering {
-    pointer-events: none;
-}
-.chapter-rail.is-away {
-    visibility: hidden;
+    padding-inline: max(1rem, 5vw);
+    background: linear-gradient(transparent, rgb(0 0 0 / .88) 45%);
 }
 .chapter-rail::before,
 .chapter-rail::after {
@@ -1754,11 +1598,26 @@ html.lenis, html.lenis body { height: auto; }
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
-    opacity: calc(1 + var(--ahead) * 1.2 - var(--passed) * 1.5);
+    /* A soft edge of light passes over the stop: it reads in from the
+       left as the stop arrives and out the same way as it leaves, scrubbed
+       by the scroll (--f), so nothing slides and nothing simply fades.
+       Edges at --sweep-in and --sweep-out, in % of the box. */
+    --sweep-in: calc((1 + max(-1, var(--ahead))) * 135% - 35%);
+    --sweep-out: calc(min(1, var(--passed)) * 135% - 35%);
+    -webkit-mask-image: var(--sweep);
+    mask-image: var(--sweep);
     /* Fades change the story without moving its heading off the baseline. */
     transform: none;
     pointer-events: none;
-    will-change: opacity;
+}
+/* The mask gradient shared by every swept element. */
+.beam-stop,
+.sweep {
+    --sweep: linear-gradient(100deg,
+        transparent var(--sweep-out),
+        #000 calc(var(--sweep-out) + 35%),
+        #000 var(--sweep-in),
+        transparent calc(var(--sweep-in) + 35%));
 }
 .beam-stop.is-active {
     pointer-events: auto;
@@ -2037,7 +1896,15 @@ html.lenis, html.lenis body { height: auto; }
     .hscroll-pin .featured-card {
         --ahead: min(0, var(--f, -1));
         --passed: max(0, var(--f, -1));
-        opacity: calc(1 + var(--ahead) * 1.2 - var(--passed) * 1.5);
+        --sweep-in: calc((1 + max(-1, var(--ahead))) * 135% - 35%);
+        --sweep-out: calc(min(1, var(--passed)) * 135% - 35%);
+        --sweep: linear-gradient(100deg,
+            transparent var(--sweep-out),
+            #000 calc(var(--sweep-out) + 35%),
+            #000 var(--sweep-in),
+            transparent calc(var(--sweep-in) + 35%));
+        -webkit-mask-image: var(--sweep);
+        mask-image: var(--sweep);
         transform: none;
         pointer-events: none;
     }
@@ -2045,6 +1912,8 @@ html.lenis, html.lenis body { height: auto; }
         pointer-events: auto;
     }
     html.reduced-motion .hscroll-pin .featured-card {
+        -webkit-mask-image: none;
+        mask-image: none;
         opacity: 1;
         transform: none;
         pointer-events: auto;
@@ -2053,6 +1922,8 @@ html.lenis, html.lenis body { height: auto; }
 /* Reduced motion lays the milestones out in flow (layoutStatic): all of
    them present, none in flight. */
 html.reduced-motion .beam-stop {
+    -webkit-mask-image: none;
+    mask-image: none;
     opacity: 1;
     transform: none;
     pointer-events: auto;
@@ -2429,13 +2300,7 @@ html.reduced-motion .beam-stop {
         width: auto; /* defeat w-full so the margin shrinks the box instead of overflowing it */
         margin-left: max(9.5rem, calc((100vw - 72rem) / 2));
     }
-    /* Same clearance for the centered projects section (mx-auto only
-       clears the sidebar when the viewport is wide enough for the centering
-       offset to exceed it). Above ~1470px this is exactly mx-auto. */
-    #projects {
-        margin-left: max(9.5rem, calc((100vw - 72rem) / 2));
-        margin-right: max(0px, calc((100vw - 72rem) / 2));
-    }
+
 }
 
 /* Contact form: loose text on the panel black. Labels speak in the passage
@@ -2586,9 +2451,7 @@ html[data-section="contact"] .site-socials {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    [data-hero-scrub] .hero-boom,
-    [data-hero-scrub] .hero-tagline,
-    [data-hero-scrub] .hero-tag {
+    [data-hero-scrub] .hero-boom {
         opacity: 1 !important;
         transform: none !important;
         scale: none !important;
@@ -2615,7 +2478,6 @@ html.reduced-motion .hero-mark-sky .hero-mark-glyphs {
     animation: none !important;
     opacity: 1 !important;
 }
-html.reduced-motion .hero-mark-ground,
 html.reduced-motion .hero-mark-ghost {
     display: none;
 }
@@ -2760,3 +2622,50 @@ html.shot-transition::view-transition {
     aspect-ratio: var(--shot-ratio);
     width: min(100cqw, 100cqh * var(--shot-ratio));
 }
+
+/* One reading column past the sidebar, with room for the prism on the right. */
+.project-back {
+    display:inline-flex;
+    align-items:center;
+    gap:.7rem;
+    min-height:44px;
+    color:var(--cloud-shade);
+    font-size:1.1rem;
+}
+.project-back:hover,.project-back:focus-visible {
+    color:white;
+    outline:none;
+    box-shadow:none;
+    text-decoration:underline;
+    text-underline-offset:.32em;
+}
+.work-section {
+    width: min(72rem, 90%);
+    margin-inline: auto;
+    position: relative;
+}
+@media (min-width: 1024px) {
+    .work-section {
+        width: min(72rem, calc(100% - 14rem));
+        margin-left: max(11.5rem, (100% - 72rem) / 2);
+    }
+}
+.work-link {
+    position: absolute;
+    bottom: max(14svh, 6rem);
+    left: 50%;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: .85rem;
+    padding: .8rem;
+    white-space: nowrap;
+    font: 500 1.1rem var(--text-font);
+    text-shadow: var(--halo);
+    opacity: clamp(0,1 - var(--scrub,0) * 6,1);
+}
+.work-link svg {transition: transform .42s cubic-bezier(.16,1,.3,1)}
+.work-link:is(:hover, :focus-visible) svg {transform: translateY(5px)}
+@media (min-width: 1024px) {.work-link {bottom: 7vh}}
+@media (max-height: 520px) {.work-link {display: none}}
+@media (max-width: 1023px) {.contact-panel {padding-bottom: calc(3.75rem + env(safe-area-inset-bottom))}}

@@ -1,0 +1,266 @@
+/* Live terminal replicas in the featured cards. The type is sized from the
+   media band (.edit-media is a size container) so the demo's grid of
+   --cols by --rows cells always fits whole. */
+.tui-demo {
+    --cell-w: 0.6;
+    --line: 1.4;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: calc(var(--cols) * var(--cell-w) * 1em + 2.4em);
+    height: 100%;
+    max-height: calc(var(--rows) * var(--line) * 1em + 3.4em);
+    font-family: "Victor Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: clamp(7px, min(calc(100cqw / (var(--cols) * var(--cell-w) + 2.4)),
+        calc(100cqh / (var(--rows) * var(--line) + 3.4))), 15px);
+    line-height: var(--line);
+    color: #cdd6f4;
+    background: #1e1e2e;
+    border: 1px solid rgb(255 255 255 / 0.12);
+    border-radius: 0.8em;
+    overflow: hidden;
+    box-shadow: 0 1.5em 4em -1em rgb(0 0 0 / 0.6);
+    user-select: none;
+    -webkit-user-select: none;
+}
+.tui-demo:focus-visible {
+    outline: 1.5px solid rgb(240 243 247 / 0.9);
+    outline-offset: 3px;
+}
+.tui-bar {
+    display: flex;
+    gap: 0.2em;
+    padding: 0.35em 1em;
+    font-size: 0.85em;
+    color: #b7c1d5;
+    background: #181825;
+    border-bottom: 1px solid rgb(255 255 255 / 0.06);
+}
+.tui-live {
+    margin-left: auto;
+    color: #b7c1d5;
+}
+.tui-screen {
+    flex: 1;
+    min-height: 0;
+    padding: 0.6em 1.2em 0.8em;
+    white-space: pre;
+}
+.tui-screen > div {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+.tui-line {
+    display: flex;
+    min-width: 0;
+    overflow: hidden;
+    white-space: pre;
+}
+.tui-spacer {
+    flex: 1;
+}
+.tui-rule {
+    border-top: 1px dashed #45475a;
+    margin: 0.3em 0;
+}
+.tui-hit {
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    padding: 0 0.6ch 0 0;
+    cursor: pointer;
+    white-space: pre;
+}
+.tui-hit:hover {
+    filter: brightness(1.25);
+}
+.tui-pane {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    padding: 0.7em 0.9em 0.4em;
+    border: 1px solid;
+    border-radius: 0.45em;
+    overflow: hidden;
+    transition: border-color 0.3s ease;
+}
+.tui-pane-title {
+    position: absolute;
+    top: -0.05em;
+    left: 0.7em;
+    padding: 0 0.4ch;
+    font-size: 0.9em;
+    line-height: 1;
+    background: #1e1e2e;
+    transform: translateY(-0.1em);
+}
+.tui-pane-right {
+    left: auto;
+    right: 0.7em;
+}
+
+/* noiz */
+.noiz-row {
+    display: flex;
+    white-space: pre;
+}
+.noiz-label {
+    display: inline-block;
+    width: 8ch;
+    transition: color 0.3s ease;
+}
+.noiz-gap {
+    height: 0.6em;
+}
+
+/* fleetz */
+.fleetz-grid {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 36% 1fr;
+    gap: 0.5em;
+    margin: 0.6em 0 0.5em;
+}
+.fleetz-list,
+.fleetz-view {
+    display: flex;
+    flex-direction: column;
+}
+.fleetz-sum {
+    margin-top: auto;
+    padding-top: 0.3em;
+    border-top: 1px solid #313244;
+}
+.fleetz-strip {
+    margin-bottom: 0.4em;
+}
+.fleetz-squares {
+    letter-spacing: 0.25ch;
+    line-height: 1.1;
+}
+
+/* beatz */
+.beatz-top {
+    display: grid;
+    grid-template-columns: 1fr 40%;
+    gap: 0.5em;
+    margin: 0.6em 0 0.6em;
+}
+.beatz-machine + .beatz-machine {
+    margin-top: 0.4em;
+}
+.beatz-services {
+    flex: 1;
+}
+.beatz-col-name {
+    display: inline-block;
+    width: 17ch;
+}
+.beatz-col-src {
+    display: inline-block;
+    width: 14ch;
+}
+.beatz-col-up {
+    display: inline-block;
+    width: 8ch;
+}
+
+/* pinz */
+.pinz-tab {
+    margin-right: 2ch;
+    padding-left: 0.6ch;
+    border-left: 2px solid transparent;
+}
+.pinz-board {
+    position: relative;
+    flex: 1;
+    margin: 0.4em -0.6em 0.3em;
+    border-radius: 0.3em;
+    background-color: #181825;
+    background-image: radial-gradient(#45475a 1px, transparent 1.2px);
+    background-size: 2.2em 2.2em;
+    overflow: hidden;
+    white-space: normal;
+}
+.pinz-note {
+    touch-action: none;
+    position: absolute;
+    width: 30%;
+    min-height: 30%;
+    padding: 0.9em 0.8em 0.6em;
+    color: #11111b;
+    border-radius: 0.15em;
+    box-shadow: 0 0.4em 1em rgb(0 0 0 / 0.35);
+    cursor: grab;
+    transform-origin: top left;
+    clip-path: inset(-1.5em round .15em);
+    transition: transform .45s cubic-bezier(.2,.7,.3,1), clip-path .45s cubic-bezier(.2,.7,.3,1);
+}
+.pinz-note:active {
+    cursor: grabbing;
+    z-index: 2;
+}
+.pinz-note strong {
+    display: block;
+    font-size: 0.95em;
+    line-height: 1.25;
+    transition: opacity 0.35s ease;
+}
+.pinz-note p {
+    margin-top: 0.6em;
+    font-size: 0.85em;
+    line-height: 1.35;
+    transition: opacity 0.35s ease;
+}
+.pinz-pin {
+    position: absolute;
+    top: -0.45em;
+    left: 0.3em;
+    font-size: 0.9em;
+    transition: opacity 0.35s ease;
+}
+/* The zoom ladder: titles drop the bodies; cluster shrinks every note to
+   a coloured chip, so the groups read from afar. */
+.pinz-board[data-zoom="titles"] .pinz-note {
+    transform: scale(.8);
+    clip-path: inset(-1em 0 max(0px, 100% - 5em) 0 round .15em);
+}
+.pinz-board[data-zoom="titles"] .pinz-note p,
+.pinz-board[data-zoom="cluster"] .pinz-note p,
+.pinz-board[data-zoom="cluster"] .pinz-note strong,
+.pinz-board[data-zoom="cluster"] .pinz-pin {
+    opacity: 0;
+}
+.pinz-board[data-zoom="cluster"] .pinz-note {
+    clip-path: inset(0 calc(100% - 2.2em) calc(100% - 1.6em) 0 round .4em);
+}
+
+html.reduced-motion .tui-demo * {
+    transition: none !important;
+}
+
+.noiz {justify-content:space-between}
+.noiz-row {align-items:center;}
+.noiz-row input {font:inherit;flex:1;min-width:0;height:1.75em;margin-right:1ch;cursor:pointer;}
+.noiz-row .tui-hit {min-height:1.95em; padding-inline:.3ch;}
+.noiz-row .tui-hit[aria-pressed=true] {text-decoration:underline; text-underline-offset:.2em;}
+.noiz-row:first-child .tui-hit {margin-left:auto; padding-inline:1ch; border:1px solid #6c7086;}
+.noiz-vis {margin-block:auto;}
+.noiz-gap {height:.45em;}
+.noiz-row[role=status] {min-height:1.4em;font-size:.92em;}
+@container (max-width: 380px) {
+    .noiz-keys {display:none;}
+    .noiz-row .tui-hit {min-height:2.35em;}
+    .noiz-row input {height:clamp(24px,10cqh,32px);}
+}
+/* Spend horizontal space on the controls and trim the meter's peak rows. */
+@container (max-height: 300px) and (max-width: 380px) {
+    .tui-demo:has(.noiz) {
+        max-width:22rem;
+        font-size:min(3.45cqw,3.54cqh);
+    }
+    .noiz-vis .noiz-row:nth-child(-n+2) {display:none;}
+}

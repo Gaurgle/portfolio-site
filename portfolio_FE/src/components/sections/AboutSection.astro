@@ -1,251 +1,88 @@
 ---
-/**
- * About: the chapter mark (the name) stays on the left of the pinned
- * viewport while the visitor flies through two passages in depth, the same
- * flight as the journey (JourneySection.astro, global.css .flight-stack).
- * Nothing is boxed: each passage is loose text the sky clears behind
- * (data-lens on the stage, clouds.ts). The tech stack lives in the marquee
- * band further down (TechMarquee).
- */
-import ChapterMark from "./ChapterMark.astro";
+import BlockTitle from "./BlockTitle.astro";
+const chapters = [
+    {
+        title: "IMRSV Music",
+        paragraphs: [
+            "As Head of Technology at IMRSV Music, I design the studio’s IT systems, run our local servers and build tools in Kotlin.",
+            "One of my tools uses AI to draft our weekly reports. I’m now designing a server to run models locally.",
+        ],
+    },
+    {
+        title: "Bluetooth",
+        paragraphs: [
+            "At Sigma Connectivity I built a test platform for Bluetooth LE and LE Audio.",
+            "Testers write scripts in Lua and run them on Android without rebuilding the app. My Kotlin backend streams results to a browser.",
+        ],
+    },
+    {
+        title: "Music",
+        paragraphs: [
+            "I worked on playback and MIDI systems for live shows with Loreen, Veronica Maggio and Eva Dahlgren.",
+            "My background is in live music. I played drums and was musical director for Benjamin Ingrosso.",
+        ],
+    },
+];
 ---
-
-<section id="about" data-section="about" class="relative">
-    <div data-cardstack data-stack-mode="focus" class="flight-stack relative z-10">
-        <div class="flight-viewport">
-            <div class="relative z-10 w-full flex flex-col lg:flex-row items-center lg:items-start lg:justify-center gap-5 lg:gap-[4vw] px-4 lg:px-[2vw] py-4 lg:py-0">
-                <div class="chapter-anchor shrink-0 text-center lg:text-left">
-                    <ChapterMark line1="Andreas" line2="Roos" />
-                </div>
-                <div class="stack-area" data-lens>
-                    <article data-stack-card data-rn-card class="beam-stop" style="--f: 0">
-                        <header class="beam-head"><h3 class="beam-title">Software development</h3></header>
-                        <div class="beam-copy">
-                            <p>I'm a developer in Stockholm. I write <span class="text-white" data-rn="underline">Kotlin and Java</span> for backend services, Android apps, and internal tools. At Sigma Connectivity, I built an Android app and backend for testing real Bluetooth LE devices. I also build Rust tools for my own workflow with coding agents, giving each one a scoped task and putting its work through automated checks and an independent review.</p>
+<section id="about" class="work-section" data-section="about" data-pin="1.35" aria-labelledby="bio-title">
+    <div class="pin-viewport">
+        <div class="intro" data-lens>
+            <BlockTitle id="bio-title" word="ABOUT" label="About Andreas Roos" />
+            <p class="introduction">Hi, I’m Andreas Roos, a software developer based in Stockholm.</p>
+            <div class="chapters" role="group" aria-label="About Andreas">
+                {chapters.map(({title},i) =>
+                    <button type="button" aria-controls={`bio-${i}`} aria-pressed={i===0}>{title}</button>
+                )}
+            </div>
+            <div class="bio-window" aria-live="polite" aria-atomic="true">
+                <div class="bio-track">
+                    {chapters.map(({title,paragraphs},i) =>
+                        <div id={`bio-${i}`} role="group" aria-label={title} data-passage={i ? "after" : "current"} aria-hidden={i!==0}>
+                            {paragraphs.map(text => <p>{text}</p>)}
                         </div>
-                    </article>
-                    <article data-stack-card data-rn-card class="beam-stop" style="--f: -1">
-                        <header class="beam-head"><h3 class="beam-title">Work and projects</h3></header>
-                        <div class="beam-copy">
-                            <p>At <span class="text-white" data-rn="underline">IMRSV Music</span>, I build internal Kotlin tools and look after the systems they run on, alongside mixing and mastering records. Outside work, I write Rust terminal tools, including fleetz, notez, and pinz.</p>
-                        </div>
-                    </article>
+                    )}
                 </div>
             </div>
         </div>
     </div>
 </section>
-
-<script>
-    import { annotate, annotationGroup } from "rough-notation";
-    import { canHover, sketchOnTimer, TIMER_HOLD } from "../../lib/sketch";
-
-    // One ink for every annotation: the cloud-shade accent.
-    const INK = "rgb(184 197 214)";
-
-    function paddingFor(type) {
-        if (type === "circle") return 5;
-        if (type === "box") return 4;
-        return 2;
+<style>
+    .pin-viewport {min-height:100svh;display:flex;flex-direction:column;justify-content:center;}
+    .intro {--title-width:min(34rem,75vw);width:min(47rem,58vw);text-shadow:var(--halo);}
+    .introduction {margin-top:clamp(1.35rem,4.3vh,3rem);color:white;text-wrap:balance;}
+    .chapters {display:flex;gap:clamp(1.25rem,3vw,2.4rem);margin:1.35rem 0 2.1rem;}
+    button {position:relative;min-height:44px;font:570 clamp(.9rem,1.26vw,1.25rem) var(--text-font);color:#c3cede;text-shadow:inherit;}
+    button::after {content:"";position:absolute;inset:auto 0 0;height:1px;background:linear-gradient(to right,#a7bcff,white,#facdaa);scale:0 1;transform-origin:left;}
+    button[aria-pressed=true], button:hover {color:white;}
+    button[aria-pressed=true]::after {scale:1;}
+    .bio-window {touch-action:pan-y pinch-zoom;}
+    .bio-track {display:grid;}
+    [data-passage] {grid-area:1/1;opacity:0;pointer-events:none;user-select:none;}
+    [data-passage=current] {opacity:1;pointer-events:auto;user-select:text;}
+    p {font-size:clamp(1.16rem,1.79vw,1.76rem);line-height:1.5;letter-spacing:-.023em;text-wrap:pretty;color:var(--cloud);}
+    p+p {margin-top:1.14rem;}
+    @media(prefers-reduced-motion:no-preference) {
+        button::after {transition:scale .33s ease;}
+        [data-passage] {transition:opacity .17s ease,transform .33s ease;}
+        [data-passage=before] {transform:translateX(-1.6rem);}
+        [data-passage=after] {transform:translateX(1.6rem);}
+        [data-passage=current] {transition:opacity .42s ease .14s,transform .58s cubic-bezier(.16,1,.3,1) .09s;}
     }
-
-    // Wire one card (the About passages and the Journey stops): build its
-    // annotation group, reveal on hover, clear on leave
-    function setupCard(card) {
-        const els = Array.from(card.querySelectorAll("[data-rn]"));
-        if (els.length === 0) return;
-
-        // Build the annotations statically (animate: false). rough-notation just
-        // renders the rough strokes; WE drive the draw via stroke-dashoffset so it
-        // can play forward on hover and in reverse on leave.
-        const annotations = els.map((el) => {
-            const type = el.dataset.rn || "underline";
-            return annotate(el, {
-                type,
-                color: INK,
-                strokeWidth: 1.4,
-                padding: paddingFor(type),
-                multiline: type === "underline",
-                animate: false,
-            });
-        });
-
-        const group = annotationGroup(annotations);
-        // Create the SVGs (fully drawn; hidden via dashoffset below). Left to
-        // itself rough-notation redraws them on every window resize (each
-        // move of a phone's browser bar) and every change to a word's box,
-        // measuring the words through the passage's flight transform and
-        // leaving the new strokes undashed: strokes drawn at once, in the
-        // wrong places. Its listeners go; reflows are handled below.
-        const render = () => {
-            group.show();
-            annotations.forEach((a) => a.detachListeners?.());
-        };
-        render();
-
-        const DRAW_MS = 500; // draw-in on hover
-        const UNDRAW_MS = 260; // reverse-draw on leave
-        const LINGER_MS = 1500; // stay drawn after the cursor leaves
-        const STAGGER_MS = 110; // delay between each word
-        const READ_RATE = 45; // characters a reader gets through per second
-        const FIRST_MS = 300; // the first word, after the passage has landed
-
-        // When a reader reaches each word, ms from the start of the passage:
-        // on the timer the words draw at that pace, pointing the way on
-        // through the text rather than lighting up all at once. The first
-        // comes almost at once; the rest keep their distance from it.
-        const copy = card.querySelector(".beam-copy") ?? card;
-        const readAt = els.map((el) => {
-            const before = document.createRange();
-            before.setStart(copy, 0);
-            before.setEndBefore(el);
-            return (before.toString().replace(/\s+/g, " ").trim().length / READ_RATE) * 1000;
-        }).map((at, _, all) => at - all[0] + FIRST_MS);
-
-        // One <svg.rough-annotation> per annotated word; stagger by word, not by path
-        const words = () => card.querySelectorAll("svg.rough-annotation");
-
-        let lingerTimer = 0;
-        let primed = false;
-
-        /**
-         * Dash each stroke to its own length and retract it fully, so the
-         * annotation is present but undrawn.
-         *
-         * This runs on demand rather than at setup because getTotalLength()
-         * returns 0 for a path the browser has not laid out yet, and a stroke
-         * dashed to 0 is a stroke with no dashing at all: fully drawn. That is
-         * how sketches ended up visible on cards further down the page before
-         * anything was hovered. If any path measures 0 we leave the whole card
-         * alone (still opacity:0 via .rn-primed in global.css) and try again on
-         * the next interaction, by which point it is definitely on screen.
-         */
-        const prime = () => {
-            if (primed) return true;
-            const svgs = words();
-            if (svgs.length === 0) return false;
-
-            let measured = true;
-            svgs.forEach((svg) => {
-                svg.querySelectorAll("path").forEach((p) => {
-                    const len = p.getTotalLength();
-                    if (!len) {
-                        measured = false;
-                        return;
-                    }
-                    p.style.strokeDasharray = String(len);
-                    p.style.strokeDashoffset = String(len);
-                });
-            });
-            if (!measured) return false;
-
-            svgs.forEach((svg) => svg.classList.add("rn-primed"));
-            primed = true;
-            return true;
-        };
-
-        /** `paced`: each word at its reading time (readAt), not a quick sweep. */
-        const drawIn = (paced = false) => {
-            if (!prime()) return;
-            // The retracted state has to paint before the transition starts,
-            // otherwise the browser coalesces both into one frame and the
-            // annotation simply appears, fully drawn, with no draw at all.
-            requestAnimationFrame(() => {
-                words().forEach((svg, i) => {
-                    const delay = paced ? readAt[i] ?? 0 : i * STAGGER_MS; // left-to-right
-                    svg.querySelectorAll("path").forEach((p) => {
-                        p.style.transition = `stroke-dashoffset ${DRAW_MS}ms ease ${delay}ms`;
-                        p.style.strokeDashoffset = "0";
-                    });
-                });
-            });
-        };
-
-        const drawOut = () => {
-            const svgs = words();
-            const last = svgs.length - 1;
-            svgs.forEach((svg, i) => {
-                const delay = (last - i) * STAGGER_MS; // reverse order, so it rewinds
-                svg.querySelectorAll("path").forEach((p) => {
-                    const len = p.style.strokeDasharray || String(p.getTotalLength());
-                    p.style.transition = `stroke-dashoffset ${UNDRAW_MS}ms ease-in ${delay}ms`;
-                    p.style.strokeDashoffset = len;
-                });
-            });
-        };
-
-        // The strokes are placed where each word stands. If the text reflows
-        // afterwards (a font settling, a size change) they are stale, and
-        // are placed again the next time the passage stands exactly in its
-        // seat, untransformed; until then it does not draw, so an underline
-        // never shows under some other word. The layout box ignores
-        // transforms, so the flight itself is no reflow.
-        let copyWidth = -1, copyHeight = -1, stale = false;
-        new ResizeObserver(([entry]) => {
-            const { width, height } = entry.contentRect;
-            if (copyWidth >= 0 && (Math.abs(width - copyWidth) > 1 || Math.abs(height - copyHeight) > 1)) stale = true;
-            copyWidth = width;
-            copyHeight = height;
-        }).observe(copy);
-        const seated = () =>
-            window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-            parseFloat(card.style.getPropertyValue("--f")) === 0;
-        /** Strokes fit to draw: placed again first if stale. */
-        const fresh = () => {
-            if (!stale) return true;
-            if (!seated()) return false;
-            group.hide();
-            render();
-            primed = false;
-            stale = false;
-            return true;
-        };
-
-        // Desktop: the text stands on its own and the annotation is a reward for
-        // hovering. Touch devices have no hover, so there the card draws itself
-        // on a timer while it is in focus.
-        if (canHover()) {
-            card.addEventListener("mouseenter", () => {
-                clearTimeout(lingerTimer);
-                if (fresh()) drawIn();
-            });
-
-            card.addEventListener("mouseleave", () => {
-                clearTimeout(lingerTimer);
-                lingerTimer = window.setTimeout(drawOut, LINGER_MS);
-            });
-            return;
-        }
-
-        // In focus: the flight has it at (or within a breath of) its seat.
-        const inFocus = () => Math.abs(parseFloat(card.style.getPropertyValue("--f")) || 0) < 0.15;
-        sketchOnTimer(card, () => fresh() && drawIn(true), drawOut, inFocus, Math.max(...readAt) + TIMER_HOLD);
+    @media(max-width:1023px) {
+        .intro {--title-width:min(22rem,72vw);width:min(40rem,100%);}
+        .pin-viewport {padding:4.5rem 0;}
+        .chapters {margin:1rem 0 1.5rem;}
+        [data-passage=before] {transform:translateX(-.8rem);}
+        [data-passage=after] {transform:translateX(.8rem);}
     }
-
-    /**
-     * rough-notation measures each word where it stands on screen, so a
-     * passage still flying in (scaled, smoothScroll.ts --f) would get its
-     * strokes in the wrong places. Each passage is wired once it has
-     * arrived: --f at 0, or reduced motion, where nothing flies.
-     */
-    function whenArrived(card, wire) {
-        const arrived = () =>
-            window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-            parseFloat(card.style.getPropertyValue("--f")) === 0;
-        if (arrived()) return wire();
-        const watch = new MutationObserver(() => {
-            if (!arrived()) return;
-            watch.disconnect();
-            wire();
-        });
-        watch.observe(card, { attributes: true, attributeFilter: ["style"] });
+    @media(max-height:720px) and (max-width:480px) {
+        .pin-viewport {padding-block:3.75rem 4rem;}
+        .chapters {margin-block:.65rem 1rem;}
+        p {font-size:1.04rem;line-height:1.43;}
     }
-
-    function setupAnnotations() {
-        const cards = Array.from(document.querySelectorAll("[data-rn-card]"));
-        cards.forEach((card) => whenArrived(card, () => setupCard(card)));
+    @media(max-height:569px) {
+        #about .pin-viewport {position:static;height:auto;padding-block:5rem;}
+        .intro {--title-width:14rem;}
     }
-
-    // Run on first load and after every View Transitions navigation
-    document.addEventListener("astro:page-load", setupAnnotations);
-</script>
+    @media(max-width:420px) {.chapters{justify-content:space-between;gap:.45rem;}}
+</style>

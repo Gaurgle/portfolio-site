@@ -1,0 +1,89 @@
+---
+import BlockTitle from "./BlockTitle.astro";
+import { projects } from "../../data/projects";
+import { projectGalleries } from "../../data/projectGalleries";
+import { sketchPages } from "../../data/projectDiagrams";
+const screens = new Map(projectGalleries.map(g => [g.title, g.slug]));
+const sketches = new Map(sketchPages.map(p => [p.title, p.slug]));
+const page = (title: string) => screens.get(title) ?? sketches.get(title);
+const topics = [
+    { title: "Agents", names: ["Relay","askz","glanze","notez"] },
+    { title: "Devices", names: ["airwavez","noiz-kmp","Audio Watermarking"] },
+    { title: "Terminal", names: ["codez","repoz","stdz","zalary"] },
+    { title: "Systems", names: ["syncz","spaze","Studio Tools","This Site"] },
+];
+---
+<section id="index" class="work-section" data-section="index" aria-labelledby="archive-title">
+    <div data-lens>
+        <BlockTitle id="archive-title" word="INDEX" label="Project index" />
+        <div class="filters" role="group" aria-label="Filter projects">
+            {topics.map(({title},i) => <button type="button" aria-pressed={i===0}>{title}</button>)}
+        </div>
+        {topics.map(({names,title},i) => (
+            <ul aria-label={title} hidden={i!==0}>
+                {projects.filter(p => names.includes(p.projectTitle)).map(p => (
+                    <li>
+                        <h3>{page(p.projectTitle)
+                            ? <a data-reader href={`/projects/${page(p.projectTitle)}/`}>{p.projectTitle}</a>
+                            : p.projectTitle}</h3>
+                        <p>{p.description}</p>
+                        <div class="links">
+                            {page(p.projectTitle) &&
+                                <a data-reader href={`/projects/${page(p.projectTitle)}/`} aria-label={`Explore ${p.projectTitle}`}>
+                                    {p.mockup ? "Mockup" : screens.has(p.projectTitle) ? "View" : "Diagram"} →
+                                </a>}
+                            {p.link !== "#" && <a href={p.link} aria-label={`${p.projectTitle} on GitHub`}>GitHub</a>}
+                        </div>
+                    </li>
+                ))}
+            </ul>
+        ))}
+    </div>
+</section>
+<script>
+    document.addEventListener("astro:page-load", () => {
+        const buttons = document.querySelectorAll<HTMLButtonElement>("#index button");
+        const lists = Array.from(document.querySelectorAll<HTMLElement>("#index ul"));
+        const preview = new URLSearchParams(location.search).get("preview");
+        buttons.forEach((button, i) => button.addEventListener("click", () => {
+            if (!lists[i].hidden) return;
+            buttons.forEach((b, n) => {
+                b.setAttribute("aria-pressed", String(n === i));
+                lists[n].hidden = n !== i;
+            });
+        }));
+        const match = lists.findIndex(list => Array.from(list.querySelectorAll("a[data-reader]"))
+            .some(a => a.getAttribute("href") === `/projects/${preview}/`));
+        if (match >= 0) buttons[match].click();
+    });
+</script>
+<style>
+    section {min-height:100lvh; padding-block:clamp(6rem,14svh,10rem) 2rem;text-shadow:var(--halo);}
+    section {--title-width:min(29rem,72vw);}
+    .filters {display:flex;gap:clamp(1rem,3vw,3rem);margin-block:2rem 1rem;font:500 clamp(.94rem,1.3vw,1.24rem) var(--text-font);}
+    button {color:#b8c5d6;min-height:44px;position:relative;text-shadow:var(--halo);transition:color .35s;}
+    button::after {content:"";position:absolute;inset:auto 0 0;height:1px;background:white;transform-origin:left;scale:0 1;transition:scale .35s;}
+    button:is(:hover,[aria-pressed=true]) {color:white}
+    button[aria-pressed=true]::after {scale:1}
+    li {display:grid;grid-template-columns:24% 1fr auto;align-items:center;gap:2rem;padding-block:1.25rem;border-bottom:1px solid #aebccd52;}
+    h3 {font-size:clamp(1.3rem,2.1vw,1.95rem);font-weight:800;overflow-wrap:anywhere;letter-spacing:-.03em;line-height:1.05;}
+    p {font-size:clamp(1rem,1.25vw,1.14rem);line-height:1.5;color:var(--cloud);max-width:54ch;text-wrap:pretty;}
+    .links {display:flex;align-items:center;justify-content:end;flex-wrap:wrap;gap:clamp(.7rem,2vw,1.4rem);}
+    a {min-width:2rem;display:grid;place-items:center;min-height:2.75rem;color:#c8d5e5;text-decoration:underline;text-underline-offset:.25rem;}
+    a:hover {color:white}
+    h3 a {display:inline;min-height:0;color:inherit;text-decoration:none;}
+    h3 a:hover {text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em;}
+    @media(prefers-reduced-motion:no-preference) {
+        ul:not([hidden]) li {animation:write .45s ease-out both}
+        li:nth-child(2){animation-delay:.045s}li:nth-child(3){animation-delay:.09s}li:nth-child(4){animation-delay:.135s}
+        @keyframes write {from {opacity:0;clip-path:inset(0 60% 0 0)} to {opacity:1;clip-path:inset(0)}}
+    }
+    @media(max-width:800px) {
+        section {padding-block:clamp(4.5rem,10svh,6rem) 5.5rem;}
+        li {grid-template-columns:1fr auto;gap:.45rem;min-height:7.5rem;padding-block:1rem;}
+        p {grid-row:2;grid-column:span 2;}
+        .links {grid-column:2;grid-row:1;}
+        .filters {justify-content:space-between;font-size:clamp(.77rem,3.6vw,1rem);gap:.35rem;margin-block:1.55rem .65rem;}
+        a {min-width:1.55rem;font-size:.95rem;}
+    }
+</style>

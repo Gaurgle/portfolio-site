@@ -1,0 +1,23 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { projectFlows } from "../../data/projectFlows";
+import { projectGalleries } from "../../data/projectGalleries";
+import ProjectFlow from "../../components/ProjectFlow.astro";
+import ProjectGallery from "../../components/ProjectGallery.astro";
+import ProjectSketch from "../../components/ProjectSketch.astro";
+import { sketchPages } from "../../data/projectDiagrams";
+import { projects } from "../../data/projects";
+
+export function getStaticPaths() {
+    return [...Object.keys(projectFlows), ...projectGalleries.map(g => g.slug), ...sketchPages.map(p => p.slug)]
+        .map(app => ({ params: { app } }));
+}
+const app = Astro.params.app!;
+const gallery = projectGalleries.find(g => g.slug === app);
+const sketch = sketchPages.find(p => p.slug === app);
+const flowKey = app as keyof typeof projectFlows;
+const title = gallery?.title ?? sketch?.title ?? (app === "bluetooth" ? "Bluetooth LE" : app === "studio" ? "IMRSV Music" : app);
+---
+<BaseLayout title={`${title} | Andreas Roos`} description={gallery?.text ?? (sketch ? projects.find(p => p.projectTitle === sketch.title)!.description : projectFlows[flowKey].title)} current="/projects">
+    {gallery ? <ProjectGallery gallery={gallery} /> : sketch ? <ProjectSketch {...sketch} /> : <ProjectFlow app={flowKey} />}
+</BaseLayout>

@@ -6,9 +6,9 @@ import { sketchOnHover } from "../lib/sketch";
 // the word on hover and while its section is active (.nav-link).
 const links = [
     { href: "/#home", spy: "home", label: "Home" },
+    { href: "/#projects", spy: "projects", label: "Work" },
     { href: "/#about", spy: "about", label: "About" },
-    { href: "/#journey", spy: "journey", label: "Journey" },
-    { href: "/#projects", spy: "projects", label: "Projects" },
+    { href: "/#index", spy: "index", label: "Index" },
     { href: "/#contact", spy: "contact", label: "Contact" },
 ];
 

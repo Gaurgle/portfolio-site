@@ -9,9 +9,9 @@
  * often wants to take with them, sits at the end.
  */
 const chapters = [
-    { spy: "about", label: "About" },
-    { spy: "journey", label: "Journey" },
     { spy: "projects", label: "Work" },
+    { spy: "about", label: "About" },
+    { spy: "index", label: "Index" },
     { spy: "contact", label: "Contact" },
 ];
 ---
@@ -40,11 +40,6 @@ const chapters = [
     /** How strongly the stretch settles under a chapter: the higher, the
      *  longer it holds there and the quicker it travels between. */
     const SETTLE = 2.5;
-    /** The rail rises in over this stretch of scroll, in screen heights:
-     *  out of sight at the top of the page, there once the reader is on
-     *  their way. */
-    const REVEAL_FROM = 0.9, REVEAL_TO = 1.5;
-
     let bound: AbortController | undefined;
     document.addEventListener("astro:page-load", () => {
         bound?.abort();
@@ -85,11 +80,6 @@ const chapters = [
             const y = window.scrollY;
             const vh = document.documentElement.clientHeight;
             const max = Math.max(1, document.documentElement.scrollHeight - vh);
-            const rise = Math.min(1, Math.max(0, (y / vh - REVEAL_FROM) / (REVEAL_TO - REVEAL_FROM)));
-            const reveal = rise * rise * (3 - 2 * rise);
-            rail.style.setProperty("--rail-reveal", reveal.toFixed(3));
-            rail.classList.toggle("is-away", reveal === 0);
-            rail.classList.toggle("is-lowering", reveal < 0.5);
             const anchors: Array<[number, number]> = [[0, inset]];
             for (const link of links) {
                 const r = link.getBoundingClientRect();

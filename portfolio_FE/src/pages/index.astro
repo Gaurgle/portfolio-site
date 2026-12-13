@@ -2,19 +2,15 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import MiniTerminal from "../components/MiniTerminal";
 import AboutSection from "../components/sections/AboutSection.astro";
-import JourneySection from "../components/sections/JourneySection.astro";
 import ContactPanel from "../components/sections/ContactPanel.astro";
 import FeaturedShowcase from "../components/sections/FeaturedShowcase.astro";
-import TechMarquee from "../components/TechMarquee.tsx";
-import ProjectsGrid from "../components/ProjectsGrid.tsx";
+import ProjectIndex from "../components/sections/ProjectIndex.astro";
+import ProjectReader from "../components/ProjectReader.astro";
 import { ROOS, ROOS_OUTLINE } from "../data/roos";
-
-// The mark is rendered three times: itself, its reflection on the ground
-// line it rises through on arrival (global.css, .hero-mark-ground), and its
-// ghost on the loading screen.
 ---
 <BaseLayout title="Andreas Roos | Software Developer" current="/" revealFooter>
     <ContactPanel slot="reveal-panel" />
+    <ProjectReader slot="reader" />
 
     <!-- ================= HERO ================= -->
     <!-- Negative top margin cancels the layout's header padding, so the hero
@@ -31,17 +27,12 @@ import { ROOS, ROOS_OUTLINE } from "../data/roos";
              the screen holds still instead of during the scroll-away. -->
         <!-- pb lifts the centered content ~4.5vh above geometric center:
              optically balanced instead of reading slightly low -->
-        <div data-hero-scrub class="pin-viewport relative min-h-[100lvh] lg:min-h-[calc(100vh-120px)] flex flex-col items-center justify-center pb-[9svh] lg:pb-[9vh]">
-        <div class="hero-boom max-w-4xl mx-auto px-4 flex flex-col items-center justify-center text-center">
+        <div data-hero-scrub class="pin-viewport relative min-h-[100lvh] lg:min-h-[calc(100vh-120px)] flex flex-col items-center justify-center pb-[5svh]">
+        <div class="hero-boom relative max-w-4xl mx-auto px-4 flex flex-col items-center justify-center text-center">
 
-            <!-- ASCII Art Name with pixelated glow. Bottom margin stays wide
-                 enough that the hover sketch underline clears the tagline. -->
-            <!-- The glyph is decorative ASCII: the sr-only span carries the
-                 real heading text for assistive tech and search. h1 is
-                 display: contents so the visual layout is unchanged. -->
             <h1 class="contents">
-                <span class="sr-only">Andreas Roos</span>
-            <div class="hero-mark relative mb-8">
+                <span class="sr-only">Andreas Roos, software developer in Stockholm</span>
+            <div class="hero-mark relative">
                 <!-- Loading screen only: a dark grey ghost of the mark where
                      it will stand. Its outline is there at once; its body
                      fills in from the ground up over the black floor, the loader
@@ -63,75 +54,24 @@ import { ROOS, ROOS_OUTLINE } from "../data/roos";
                      painted halo behind them -->
                 <pre data-roos aria-hidden="true" class="hero-mark-glyphs font-mono ascii-art text-white ascii-glow select-none cursor-pointer" set:html={ROOS} />
                 </div>
-                <!-- Ground half: the mark's radiance mirrored on a ground
-                     line, unfolding from it as its mirror, gone once it stands. -->
-                <!-- The size classes sit on the ground itself, so its
-                     perspective (in em) is measured in the glyphs' size. -->
-                <div class="hero-mark-ground text-xs sm:text-base md:text-xl lg:text-2xl" aria-hidden="true">
-                    <pre class="font-mono ascii-art text-white select-none" set:html={ROOS} />
-                </div>
             </div>
             </h1>
-
-
         </div>
 
-        <!-- The loading screen fades the tagline in as a unit (its own
-             opacity belongs to the scrubbed dissolve). -->
-        <div class="hero-lines flex flex-col items-center">
-        <!-- Separate words let the glitch shift them independently. -->
-        <p class="hero-tagline text-xs min-[360px]:text-sm sm:text-base md:text-lg text-zinc-200 whitespace-nowrap -mt-2"><span class="hero-tag" style="--glitch-direction: -1">Developer</span> <span class="text-zinc-500">·</span> <span class="hero-tag" style="--glitch-direction: 0.7">Kotlin</span> <span class="text-zinc-500">·</span> <span class="hero-tag" style="--glitch-direction: -0.6">Android</span> <span class="text-zinc-500">·</span> <span class="hero-tag" style="--glitch-direction: 1">Stockholm</span></p>
+        <div class="hero-lines">
+            <a class="work-link" href="/#projects">
+                Selected work
+                <svg width="16" height="22" viewBox="0 0 16 22" fill="none" stroke="currentColor" aria-hidden="true">
+                    <path d="M8 1V20M1 13L8 20L15 13" />
+                </svg>
+            </a>
         </div>
-
         </div>
     </section>
 
-    <!-- ================= ABOUT ================= -->
+    <FeaturedShowcase />
     <AboutSection />
-
-    <!-- ================= JOURNEY (pinned card stack) ================= -->
-    <JourneySection />
-
-    <!-- ================= TECH MARQUEE ================= -->
-    <!-- Unpinned: it reads as a palate-cleanser divider between the two big
-         chapters, not a held moment - and every other section already pins. -->
-    <!-- data-depth: the band runs a little ahead of the scroll, nearer than
-         the chapters around it (smoothScroll.ts, desktop). -->
-    <section class="relative py-8" data-depth="-0.05">
-        <TechMarquee client:idle />
-    </section>
-
-    <!-- ================= PROJECTS ================= -->
-    <!-- Desktop tail: the ls listing is short, and without this cushion it
-         would rest inside the contact reveal band (the rest snap would pull
-         the page away while the visitor reads the list) -->
-    <section id="projects" data-section="projects"
-             class="relative max-w-6xl mx-auto px-4 pb-16 lg:pb-[30vh]">
-        <!-- The chapter title shares its opening with the first flagship
-             project, which expands into the pinned showcase. -->
-        <FeaturedShowcase />
-
-        <!-- ...then the rest, flowing freely: after the pinned filmstrip a
-             plain-scrolling grid is the contrast that makes the pins land -->
-        <!-- Negative top margin on desktop: the grid climbs in while the
-             last featured project is still sliding out, so the two overlap
-             instead of handing off across a gap of empty scroll. -->
-        <!-- more-projects-stage: on wide screens the listing grows past the
-             section's reading column (global.css), so the viewer's picture
-             is sized for the screen and not for a 72rem page. -->
-        <!-- data-hold: once the listing arrives it stays put for a short
-             beat of scroll (desktop), so nobody flies past it on the way to
-             the contact panel. Seated high (data-hold-at): the listing is
-             nearly a screen tall and its last row must fit. -->
-        <div data-hold="0.4" data-hold-at="0.09" class="more-projects-stage relative z-10 mt-10 md:mt-[6vh] lg:-mt-[30vh]">
-            <div data-hold-content>
-                <h3 class="section-head text-2xl md:text-3xl text-white/90 select-none mb-10">
-                    More projects
-                </h3>
-                <ProjectsGrid client:load />
-            </div>
-        </div>
-    </section>
+    <ProjectIndex />
 
     <!-- Contact anchor sentinel: scrolling here reveals the fixed panel below the page -->
     <div id="contact" class="h-px"></div>
@@ -143,24 +83,17 @@ import { ROOS, ROOS_OUTLINE } from "../data/roos";
 </BaseLayout>
 
 <script>
-    import { projects } from "../data/projects";
 
-    /** Black before ROOS rises, in milliseconds (half a second of the bare
-     *  outline, then its one-second fill): at least the floor, and
-     *  until the sky's shaders are compiled and the fonts have landed, so
-     *  the rise never shares the GPU or its glyphs with that work. The
-     *  ceiling is for a browser where the sky never reports in (no WebGL). */
-    /** Reduced motion keeps no artificial floors: the screen stands only as
-     *  long as the page actually needs. */
-    const STILL = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const BLACK_FLOOR = STILL ? 0 : 1000;
+    /** Black before ROOS rises stands only as long as the page needs: until
+     *  the fonts have landed, the sky's shaders are compiled, and the GPU
+     *  draws steady frames (gpuSettled). A warm cache skips the black
+     *  almost at once. The ceiling is for a browser where the sky never
+     *  reports in (no WebGL) or never settles. */
     const BLACK_CEILING = 2500;
-    /** From the start of the sweep until the world may fade in: the sweep,
-     *  the reflection's lag and a beat with the mark standing (global.css). */
-    const RISE_FLOOR = STILL ? 0 : 2300;
-    /** Longest the loading screen may stand in all, for a failed island or
-     *  a picture that never arrives. */
-    const LOADING_CEILING = 5000;
+    /** Frames in a row the GPU must draw on time before the rise may run:
+     *  a compile or upload that stalls a frame restarts the count. */
+    const STEADY_FRAMES = 4;
+    const STEADY_FRAME_MS = 26;
     /** How long the world takes to fade in around ROOS (global.css). */
     const REVEAL = 1400;
     /** A visitor who scrolls during the loading screen skips the rest of
@@ -171,31 +104,23 @@ import { ROOS, ROOS_OUTLINE } from "../data/roos";
     const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
     const once = (target: EventTarget, name: string) =>
         new Promise((done) => target.addEventListener(name, done, { once: true }));
-    /** Fetches and decodes one picture into the browser's cache, so the lazy
-     *  img that asks for it later paints at once. Never rejects: a missing
-     *  picture must not hold the loading screen. */
-    const warm = (src: string, priority: "high" | "low") =>
+    /** Resolves once the browser has drawn STEADY_FRAMES frames in a row,
+     *  each within STEADY_FRAME_MS of the last. Shader compiles and texture
+     *  uploads that the driver defers past the first draw show up here as
+     *  long frames, so this is the real "the sky is warm" signal. */
+    const gpuSettled = () =>
         new Promise<void>((done) => {
-            const img = new Image();
-            img.setAttribute("fetchpriority", priority);
-            img.onload = () => img.decode().catch(() => {}).then(done);
-            img.onerror = () => done();
-            img.src = src;
+            const deadline = performance.now() + BLACK_CEILING;
+            let previous = 0;
+            let steady = 0;
+            const tick = (now: number) => {
+                steady = previous && now - previous < STEADY_FRAME_MS ? steady + 1 : 0;
+                previous = now;
+                if (steady >= STEADY_FRAMES || now >= deadline) done();
+                else requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
         });
-    const pictures = (p: (typeof projects)[number]) =>
-        (Array.isArray(p.image) ? p.image : [p.image])
-            .filter((src): src is string => typeof src === "string");
-    /** The featured cards are the first pictures on the way down, so they are
-     *  buffered under the loading screen. Everything after them is warmed in
-     *  the background once the world has faded in. */
-    const featuredPictures = projects
-        .filter((p) => p.featured)
-        .map((p) => pictures(p)[0])
-        .filter((src): src is string => typeof src === "string");
-    const laterPictures = projects
-        .flatMap(pictures)
-        .filter((src) => !featuredPictures.includes(src));
-
     /** Keys that scroll the page when nothing focused takes them. */
     const SCROLL_KEYS = new Set([" ", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"]);
 
@@ -234,79 +159,27 @@ import { ROOS, ROOS_OUTLINE } from "../data/roos";
     document.addEventListener("astro:page-load", () => {
         const root = document.documentElement;
         if (!root.classList.contains("is-loading")) return;
-        let skipRequested = false;
-        const releaseScroll = holdScroll(() => {
-            if (skipRequested) return;
-            skipRequested = true;
-            skip();
-        });
-        // One listener: the event fires once, so it is awaited once and
-        // shared by both gates below.
+        if (location.hash && location.hash !== "#home") {
+            root.classList.remove("is-loading");
+            return;
+        }
+        const releaseScroll = holdScroll(() => root.classList.add("is-skipping"));
         const skyReady = once(document, "sky:ready");
-        // Islands drop their ssr attribute once hydrated, so only the ones
-        // still pending are waited on.
-        const hydrated = Array.from(document.querySelectorAll("astro-island[ssr]"))
-            .map((island) => once(island, "astro:hydrate"));
-        // Gate one: black until the rise can run undisturbed. The entrance
-        // animations stand paused on their first frame until is-rising.
-        const black = Promise.race([
-            Promise.all([document.fonts.ready, skyReady, wait(BLACK_FLOOR)]),
+        // Only first-screen work may hold the scroll lock. Offscreen demos
+        // hydrate when scrolled into view. The mark rises during the reveal.
+        const prepared = Promise.race([
+            Promise.all([document.fonts.ready, skyReady.then(gpuSettled)]),
             wait(BLACK_CEILING),
         ]);
-        const risen = black.then(() => {
-            root.classList.add("is-rising");
-            return wait(RISE_FLOOR);
-        });
-        // Everything the first scroll needs: the sky, the fonts, the
-        // islands and the first pictures. Only the mark's rise is theatre.
-        const prepared = Promise.all([
-            black,
-            document.readyState === "complete" ? null : once(window, "load"),
-            ...hydrated,
-            ...featuredPictures.map((src) => warm(src, "high")),
-        ]);
-        // Gate two: the world fades in once the mark stands and the page is
-        // prepared.
-        const ready = Promise.all([risen, prepared]);
-
-        let lifted = false;
-        const lift = (fade: number) => {
-            if (lifted) return;
-            lifted = true;
+        prepared.then(() => {
             releaseScroll();
             root.classList.add("is-rising", "is-revealing");
             root.classList.remove("is-loading");
+            const fade = root.classList.contains("is-skipping") ? SKIP : REVEAL;
             setTimeout(() => {
                 root.classList.remove("is-revealing", "is-rising", "is-skipping");
-                laterPictures.forEach((src) => warm(src, "low"));
             }, fade);
-        };
-        Promise.race([ready, wait(LOADING_CEILING)]).then(() => lift(REVEAL));
-
-        /** The first wheel, swipe or scroll key skips ahead, as soon as the
-         *  page is prepared (at once, if it already is): the rise runs to its
-         *  end state at speed instead of jumping there, and the world
-         *  cross-fades in quickly. */
-        function skip() {
-            Promise.race([prepared, wait(LOADING_CEILING)]).then(() => {
-                if (lifted) return;
-                root.classList.add("is-rising", "is-skipping");
-                const home = document.getElementById("home");
-                const flash = document.getElementById("arrival-flash");
-                for (const animation of document.getAnimations()) {
-                    const target = (animation.effect as KeyframeEffect | null)?.target;
-                    if (!(target instanceof Element)) continue;
-                    if (!home?.contains(target) && target !== flash) continue;
-                    if (animation.playState !== "running") continue;
-                    const end = Number(animation.effect?.getComputedTiming().endTime);
-                    const remaining = end - Number(animation.currentTime ?? 0);
-                    if (Number.isFinite(remaining) && remaining > SKIP) {
-                        animation.playbackRate = remaining / SKIP;
-                    }
-                }
-                lift(SKIP);
-            });
-        }
+        });
     });
 
     document.addEventListener("astro:page-load", () => {

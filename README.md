@@ -7,9 +7,10 @@
 [![Frontend Demo](https://img.shields.io/badge/Frontend-Demo-blue?logo=vercel)](https://andreasroos.vercel.app)
 
 # DevOps Portfolio
-My developer portfolio, built with Astro and deployed on Vercel. It brings together my Android and backend work, Rust terminal tools, and projects from professional audio.
+My portfolio opens with the systems I build at IMRSV Music. Explore a Bluetooth LE test platform, mix rain in a terminal or move notes on a Markdown board.
 
-The homepage is an interactive sky built with WebGL2, with scroll-driven project and career sections. The repository also contains a Kotlin and Spring Boot contact API backed by PostgreSQL. That API is a local DevOps showcase; the live contact form uses Web3Forms.
+Astro builds the site for Vercel. A WebGL2 sky connects the work, a short biography and the project index.
+The live contact form uses Web3Forms. The Kotlin and Spring Boot API in this repository is a local DevOps showcase.
 
 ---
 ## 📖 Documentation
@@ -46,7 +47,8 @@ DevOps_Portfolio/
 
 ## 🧩 Features
 - Responsive portfolio built in Astro
-- Dynamic projects list
+- Six project previews with short illustrated explanations and a filterable project index
+- English and Swedish CVs in both navigation layouts
 - Contact form powered by Web3Forms (sends email, no backend or database)
 - CI/CD: Vercel auto-deploys the frontend; GitHub Actions builds and tests the backend on every push
 - **Backend showcase** (`portfolio_BE/`): REST contact API, message persistence in PostgreSQL via JPA/Flyway, and email via the Resend API. It is containerized with Docker and runnable locally.
@@ -65,9 +67,8 @@ DevOps_Portfolio/
 ### Frontend
 ```bash
 cd portfolio_FE
-npm install
-# add your Web3Forms key (free at https://web3forms.com)
-echo "PUBLIC_WEB3FORMS_KEY=your-access-key-here" > .env.local
+npm ci
+# Set PUBLIC_WEB3FORMS_KEY in .env.local to test contact submissions.
 npm run dev
 ```
 

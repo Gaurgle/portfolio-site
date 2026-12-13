@@ -1,0 +1,71 @@
+---
+import { projectFlows } from "../data/projectFlows";
+import ProjectFlow from "./ProjectFlow.astro";
+import ProjectGallery from "./ProjectGallery.astro";
+import { projectGalleries } from "../data/projectGalleries";
+import ProjectSketch from "./ProjectSketch.astro";
+import { sketchPages } from "../data/projectDiagrams";
+const flows = Object.keys(projectFlows) as (keyof typeof projectFlows)[];
+---
+{flows.map(app => (
+    <template data-project-path={`/projects/${app}/`}><ProjectFlow app={app} /></template>
+))}
+{projectGalleries.map(gallery => (
+    <template data-project-path={`/projects/${gallery.slug}/`}><ProjectGallery gallery={gallery} /></template>
+))}
+{sketchPages.map(page => (
+    <template data-project-path={`/projects/${page.slug}/`}><ProjectSketch {...page} /></template>
+))}
+<dialog id="project-reader" data-lenis-prevent aria-labelledby="reader-heading"></dialog>
+<script>
+    import { bindProjectReader } from "../lib/projectReader";
+
+    document.addEventListener("astro:page-load", () => {
+        const reader = document.querySelector<HTMLDialogElement>("#project-reader");
+        if (reader) bindProjectReader(reader);
+    });
+</script>
+<style is:global>
+    #project-reader {
+        position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;
+        margin:0;padding:0;border:0;color:white;background:transparent;
+        overscroll-behavior:contain;overflow:auto;translate:100% 0;
+        text-shadow:var(--halo);
+    }
+    #project-reader::backdrop {background:transparent;}
+    #reader-heading:focus {outline:none;box-shadow:none;}
+    #project-reader > article {margin-inline:auto;width:min(72rem,86%);min-height:100%;padding-block:clamp(2rem,8svh,6rem);}
+    /* The gutter keeps the page width when the scrollbar goes. Without it the sky
+     * grew by the scrollbar's width on the way in and snapped back on the way out. */
+    html.has-reader {overflow:hidden;overscroll-behavior:none;scrollbar-gutter:stable;}
+    html.has-reader :is(#project-reader,.page-over-panel > main,#cloud-atmosphere,#cloud-foreground,
+        #sidebar,.roos-banner,#chapter-rail,body > header,#scroll-progress,.portal-edge,#bottom-hue,.contact-panel) {
+        transition:translate .82s cubic-bezier(.63,0,.18,1),mask-position .82s cubic-bezier(.63,0,.18,1),-webkit-mask-position .82s cubic-bezier(.63,0,.18,1),opacity .62s ease;
+    }
+    html.reading-project #project-reader {translate:0 0;}
+    html.reading-project .page-over-panel > main {translate:-100vw 0;}
+    /* The sky travels left. Its right edge would then show as a hard line on screen,
+     * so a mask slides in with it and lets the edge thin out into the stars. */
+    html.has-reader :is(#cloud-atmosphere,#cloud-foreground) {
+        -webkit-mask:linear-gradient(to right,#000 75%,transparent 99%) 0 0 / 135% 100% no-repeat;
+        mask:linear-gradient(to right,#000 75%,transparent 99%) 0 0 / 135% 100% no-repeat;
+    }
+    html.reading-project :is(#cloud-atmosphere,#cloud-foreground) {
+        translate:-24vw 0;opacity:.38;-webkit-mask-position:100% 0;mask-position:100% 0;
+    }
+    html.reading-project :is(#sidebar,.roos-banner,#chapter-rail,body > header,#scroll-progress,.portal-edge,#bottom-hue) {
+        translate:-12vw 0;opacity:0;
+    }
+    /* The contact panel lies under the page. With the page moved aside it would show
+     * through the reader whenever the scroll position is near the end. */
+    html.reading-project .contact-panel {opacity:0;pointer-events:none;}
+    /* Full-width washes stay put. Shifted, they showed their right edge on wide screens. */
+    html.reading-project :is(#bottom-hue,.portal-edge) {translate:none;}
+    @media(max-width:850px) {
+        #project-reader > article {width:min(38rem,88%);padding-block:calc(1.75rem + env(safe-area-inset-top)) calc(2rem + env(safe-area-inset-bottom));}
+    }
+    @media(prefers-reduced-motion:reduce) {
+        html.has-reader :is(#project-reader,.page-over-panel > main,#cloud-atmosphere,#cloud-foreground,
+            #sidebar,.roos-banner,#chapter-rail,body > header,#scroll-progress,.portal-edge,#bottom-hue,.contact-panel) {transition:none;}
+    }
+</style>

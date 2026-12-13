@@ -1,0 +1,72 @@
+---
+import { ROOS } from "../../data/roos";
+
+// Keep the R and O identical to the opening mark. All letters share its six rows.
+const rows = ROOS.trimEnd().split("\n").slice(1);
+const letters = {
+    R: rows.map(line => line.slice(0, 8)),
+    O: rows.map(line => line.slice(8, 17)),
+    W: ["██╗    ██╗","██║    ██║","██║ █╗ ██║","██║███╗██║","╚███╔███╔╝"," ╚══╝╚══╝"],
+    K: ["██╗  ██╗","██║ ██╔╝","█████╔╝","██╔═██╗","██║  ██╗","╚═╝  ╚═╝"],
+    A: [" █████╗","██╔══██╗","███████║","██╔══██║","██║  ██║","╚═╝  ╚═╝"],
+    B: ["██████╗","██╔══██╗","██████╔╝","██╔══██╗","██████╔╝","╚═════╝"],
+    U: ["██╗   ██╗","██║   ██║","██║   ██║","██║   ██║","╚██████╔╝"," ╚═════╝"],
+    T: ["████████╗","╚══██╔══╝","   ██║","   ██║","   ██║","   ╚═╝"],
+    I: ["██╗","██║","██║","██║","██║","╚═╝"],
+    N: ["███╗  ██╗","████╗ ██║","██╔██╗██║","██║╚████║","██║ ╚███║","╚═╝  ╚══╝"],
+    D: ["██████╗","██╔══██╗","██║  ██║","██║  ██║","██████╔╝","╚═════╝"],
+    E: ["███████╗","██╔════╝","█████╗","██╔══╝","███████╗","╚══════╝"],
+    X: ["██╗  ██╗","╚██╗██╔╝"," ╚███╔╝"," ██╔██╗","██╔╝ ██╗","╚═╝  ╚═╝"],
+    C: [" ██████╗","██╔════╝","██║","██║","╚██████╗"," ╚═════╝"],
+};
+
+interface Props {
+    id: string;
+    word: "WORK" | "ABOUT" | "INDEX" | "CONTACT";
+    label: string;
+}
+const { id, word, label } = Astro.props;
+const glyphs = Array.from(word, char => letters[char as keyof typeof letters]);
+const widths = glyphs.map(glyph => Math.max(...glyph.map(line => line.length)));
+const columns = widths.reduce((a,b) => a+b, 0);
+const art = rows.map((_,row) => glyphs.map((glyph,i) => glyph[row].padEnd(widths[i])).join("")).join("\n");
+---
+<h2 class="block-title" id={id} style={`--cell:${100 / (.6 * columns)}cqw`}>
+    <span class="sr-only">{label}</span>
+    <span class="letters font-mono" aria-hidden="true">{art}</span>
+</h2>
+<style>
+    .block-title {
+        container-type:inline-size;
+        width:var(--title-width,100%);
+        max-width:100%;
+        position:relative;
+        text-align:left;
+        user-select:none;
+    }
+    .letters {
+        display:block;
+        white-space:pre;
+        font-size:var(--cell);
+        line-height:.72;
+        font-weight:400;
+        letter-spacing:0;
+        padding-bottom:.77em;
+        transform:scaleY(1.18);
+        transform-origin:top left;
+        color:#fcfdff;
+        text-shadow:-.055em 0 0 #ff88639c,.055em 0 0 #55dfffad,0 0 .45em #b8d5ff48;
+        filter:drop-shadow(0 .08em .3em #060d21a6);
+    }
+    :global(.section-active) .letters {
+        color:#bec6d2;
+        opacity:.94;
+    }
+    @media(prefers-reduced-motion:no-preference) {
+        .letters {transition:color .6s ease, opacity .6s ease;}
+        :global(.section-active) .letters {
+            transition-duration:1.35s;
+            transition-delay:.24s;
+        }
+    }
+</style>
