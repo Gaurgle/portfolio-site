@@ -8,53 +8,55 @@ const screens = [
 ];
 const selected = projects.filter(p => p.featured).sort((a,b) => a.featuredOrder! - b.featuredOrder!);
 ---
-<section id="projects" class="work-section" data-section="projects" aria-label="Selected work">
-    <div class="instruments">
-        <div class="selection" data-lens>
-            <BlockTitle id="work-title" word="WORK" label="Selected work" />
-            <div class="picks" role="tablist" aria-label="Projects">
-                {selected.map(({demo,slug,projectTitle}, i) => (
-                    <button id={`pick-${i}`} data-app={demo || slug} role="tab" aria-controls={`work-${i}`}
-                            tabindex={i ? -1 : 0} aria-selected={i === 0}>
-                        <span>{slug === "bluetooth" ? "Bluetooth LE" : projectTitle}</span>
-                    </button>
+<section id="projects" class="work-section" data-section="projects" data-pin=".6" data-pin-fits aria-label="Selected work">
+    <div class="pin-viewport">
+        <div class="instruments">
+            <div class="selection" data-lens>
+                <BlockTitle id="work-title" word="WORK" label="Selected work" />
+                <div class="picks" role="tablist" aria-label="Projects">
+                    {selected.map(({demo,slug,projectTitle}, i) => (
+                        <button id={`pick-${i}`} data-app={demo || slug} role="tab" aria-controls={`work-${i}`}
+                                tabindex={i ? -1 : 0} aria-selected={i === 0}>
+                            <span>{slug === "bluetooth" ? "Bluetooth LE" : projectTitle}</span>
+                        </button>
+                    ))}
+                </div>
+            </div>
+            <canvas class="threads" aria-hidden="true"></canvas>
+            <div class="display">
+                {selected.map((p, i) => (
+                    <article role="tabpanel" aria-labelledby={`pick-${i}`} id={`work-${i}`}
+                        tabindex="0" hidden={i !== 0}>
+                        <div class="instrument">
+                            {p.demo ? <ProjectDemo kind={p.demo} client:visible /> : p.slug === "studio" ? (
+                                <a class="studio" data-reader href="/projects/studio-tools/" aria-label="Explore the release tool mockup">
+                                    <img src="/pictures/release-pipeline.webp" width="1600" height="928" alt="Release tool checking masters and artwork against a list of tracks" loading="lazy" />
+                                    <span>Release tool mockup →</span>
+                                </a>
+                            ) : (
+                                <a class="device" data-reader href="/projects/bluetooth-screens/" aria-label="See the Bluetooth test platform screens">
+                                    {screens.map(screen =>
+                                        <span class="screen">
+                                            <img src={screen.src} alt={screen.alt} width={screen.width} height={screen.height} loading="lazy" />
+                                        </span>
+                                    )}
+                                </a>
+                            )}
+                        </div>
+                        <div class="caption" data-lens>
+                            <p class="work-copy">{p.description}</p>
+                            <div class="actions">
+                                <a data-reader href={`/projects/${p.demo || p.slug}/`}>{p.slug === "studio" ? "Studio systems" : "How it works"}
+                                    <svg viewBox="0 0 20 12" width="20" height="12" stroke="currentColor" fill="none" aria-hidden="true">
+                                        <path d="M1 6H18M13 1L18 6L13 11"/>
+                                    </svg>
+                                </a>
+                                {p.link !== "#" && <a href={p.link}>GitHub</a>}
+                            </div>
+                        </div>
+                    </article>
                 ))}
             </div>
-        </div>
-        <canvas class="threads" aria-hidden="true"></canvas>
-        <div class="display">
-            {selected.map((p, i) => (
-                <article role="tabpanel" aria-labelledby={`pick-${i}`} id={`work-${i}`}
-                    tabindex="0" hidden={i !== 0}>
-                    <div class="instrument">
-                        {p.demo ? <ProjectDemo kind={p.demo} client:visible /> : p.slug === "studio" ? (
-                            <a class="studio" data-reader href="/projects/studio-tools/" aria-label="Explore the release tool mockup">
-                                <img src="/pictures/release-pipeline.webp" width="1600" height="928" alt="Release tool checking masters and artwork against a list of tracks" loading="lazy" />
-                                <span>Release tool mockup →</span>
-                            </a>
-                        ) : (
-                            <a class="device" data-reader href="/projects/bluetooth-screens/" aria-label="See the Bluetooth test platform screens">
-                                {screens.map(screen =>
-                                    <span class="screen">
-                                        <img src={screen.src} alt={screen.alt} width={screen.width} height={screen.height} loading="lazy" />
-                                    </span>
-                                )}
-                            </a>
-                        )}
-                    </div>
-                    <div class="caption" data-lens>
-                        <p class="work-copy">{p.description}</p>
-                        <div class="actions">
-                            <a data-reader href={`/projects/${p.demo || p.slug}/`}>{p.slug === "studio" ? "Studio systems" : "How it works"}
-                                <svg viewBox="0 0 20 12" width="20" height="12" stroke="currentColor" fill="none" aria-hidden="true">
-                                    <path d="M1 6H18M13 1L18 6L13 11"/>
-                                </svg>
-                            </a>
-                            {p.link !== "#" && <a href={p.link}>GitHub</a>}
-                        </div>
-                    </div>
-                </article>
-            ))}
         </div>
     </div>
 </section>
@@ -78,7 +80,8 @@ const selected = projects.filter(p => p.featured).sort((a,b) => a.featuredOrder!
         let frame = 0;
         function connect() {
             const box = group.getBoundingClientRect();
-            const face = panels[current].querySelector(".studio img, .instrument .tui-demo, .device") ?? panels[current].querySelector(".instrument")!;
+            const instrument = panels[current].querySelector<HTMLElement>(".instrument")!;
+            const face = instrument.querySelector(".studio img, .tui-demo, .device") ?? instrument;
             const end = face.getBoundingClientRect();
             const wide = layout.matches;
             const tx = end.left - box.left + (wide ? 0 : end.width * .5);
@@ -95,7 +98,10 @@ const selected = projects.filter(p => p.featured).sort((a,b) => a.featuredOrder!
                 };
             });
             const image = face.matches(".device") ? face.querySelector<HTMLImageElement>(".screen:last-child img") ?? undefined : undefined;
-            light?.layout({sources, end:{x:tx,y:ty}, wide, width:box.width, selected:current, image});
+            // The preview's frame stays put while the visible screen inside it changes size.
+            const bounds = instrument.getBoundingClientRect();
+            const extent = {x:bounds.left-box.left+(wide ? 0 : bounds.width*.5),y:bounds.top-box.top+bounds.height*.5};
+            light?.layout({sources, end:{x:tx,y:ty}, extent, wide, width:box.width, selected:current, image});
         }
         const schedule = () => {
             cancelAnimationFrame(frame);
@@ -149,13 +155,13 @@ const selected = projects.filter(p => p.featured).sort((a,b) => a.featuredOrder!
                 if (!Object.hasOwn(keys, e.key)) return;
                 e.preventDefault();
                 select(keys[e.key]);
-                tabs[current].focus();
+                tabs[current].focus({preventScroll:true});
             });
         });
     });
 </script>
 <style>
-    section {min-height:100svh;display:grid;align-items:center;padding-block:clamp(5.5rem,12vh,10rem);}
+    .pin-viewport {min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding-block:clamp(5.5rem,12vh,10rem);}
     .instruments {position:relative;display:grid;grid-template-columns:46% 54%;align-items:center;}
     .selection,.caption {text-shadow:var(--halo);}
     .selection {margin-top:-6rem;--title-width:min(76%,24rem);}
@@ -166,9 +172,15 @@ const selected = projects.filter(p => p.featured).sort((a,b) => a.featuredOrder!
     .picks span {display:inline-block;}
     .picks button:is([data-app=studio],[data-app=bluetooth]) {font-size:clamp(1.54rem,min(3.12vw,5.1vh),3.2rem);}
     .picks button:is(:hover,[aria-selected=true]) {color:white;}
-    .threads {position:absolute;pointer-events:none;mix-blend-mode:screen;max-width:none;}
+    .threads {
+        position:absolute;pointer-events:none;mix-blend-mode:screen;max-width:none;
+        opacity:.78;
+    }
     .display {display:grid;min-width:0;}
     article {grid-area:1/1;min-width:0;}
+    /* Keep room for longer captions without running the hidden demos. */
+    article[hidden] {display:block !important;visibility:hidden;}
+    article[hidden] .instrument > :global(*) {display:none;}
 
     .instrument {height:clamp(20rem,51svh,32rem);container-type:size;display:grid;place-items:center;position:relative;}
     .instrument :global(astro-island) {display:contents;}
@@ -191,6 +203,10 @@ const selected = projects.filter(p => p.featured).sort((a,b) => a.featuredOrder!
         .caption {margin-left:0;margin-top:2.5rem;}
 
     }
+    /* Centering sets the position, so less padding only lets shorter screens pin. */
+    @media(min-width:1024px) {
+        .pin-viewport {padding-block:4rem;}
+    }
     @media(max-width:900px) {
         .instruments {display:block}
         .selection {margin:0;--title-width:min(11rem,56vw);}
@@ -201,17 +217,17 @@ const selected = projects.filter(p => p.featured).sort((a,b) => a.featuredOrder!
         .picks button[aria-selected=true] {text-decoration:underline;text-underline-offset:.4em;}
         .instrument {height:clamp(17rem,43svh,29rem);}
         .caption {margin-top:1.25rem;min-height:8.75rem}
-        section {padding-block:5.25rem;min-height:100svh}
+        .pin-viewport {padding-block:5.25rem;}
     }
     @media(max-width:370px) {
         .picks {gap:0 .2rem;}
         .picks button,.picks button:is([data-app=studio],[data-app=bluetooth]) {font-size:.735rem;}
-        section {padding-top:4.65rem;}
+        .pin-viewport {padding-top:4.65rem;}
     }
     /* Reserve the last row for navigation when Work is opened directly.
        Keep the tab targets and terminal controls usable on a short phone. */
     @media(max-width:900px) and (max-height:810px) {
-        section {padding-block:3.5rem calc(4rem + env(safe-area-inset-bottom));}
+        .pin-viewport {padding-block:3.5rem calc(4rem + env(safe-area-inset-bottom));}
         .selection {--title-width:9.4rem;}
         .picks {margin-block:.52rem 2.2rem;}
         .instrument {height:clamp(14.75rem,calc(100svh - 25.5rem - env(safe-area-inset-bottom)),43svh);}

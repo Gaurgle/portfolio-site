@@ -31,10 +31,26 @@ const widths = glyphs.map(glyph => Math.max(...glyph.map(line => line.length)));
 const columns = widths.reduce((a,b) => a+b, 0);
 const art = rows.map((_,row) => glyphs.map((glyph,i) => glyph[row].padEnd(widths[i])).join("")).join("\n");
 ---
-<h2 class="block-title" id={id} style={`--cell:${100 / (.6 * columns)}cqw`}>
+<h2 class="block-title" id={id} style={`--cells:${.6 * columns}`}>
     <span class="sr-only">{label}</span>
     <span class="letters font-mono" aria-hidden="true">{art}</span>
 </h2>
+<script>
+    document.addEventListener("astro:page-load", () => {
+        // Safari can scale cqw twice under page zoom. Use the actual width once layout is available.
+        const observer = new ResizeObserver(entries => {
+            for (const {target, contentRect} of entries) {
+                const title = target as HTMLElement;
+                const width = contentRect.width + "px";
+                if (title.style.getPropertyValue("--art-width") !== width) {
+                    title.style.setProperty("--art-width", width);
+                }
+            }
+        });
+        document.querySelectorAll(".block-title").forEach(title => observer.observe(title));
+        document.addEventListener("astro:before-swap", () => observer.disconnect(), {once:true});
+    });
+</script>
 <style>
     .block-title {
         container-type:inline-size;
@@ -47,7 +63,7 @@ const art = rows.map((_,row) => glyphs.map((glyph,i) => glyph[row].padEnd(widths
     .letters {
         display:block;
         white-space:pre;
-        font-size:var(--cell);
+        font-size:calc(var(--art-width,100cqw) / var(--cells));
         line-height:.72;
         font-weight:400;
         letter-spacing:0;
@@ -58,15 +74,26 @@ const art = rows.map((_,row) => glyphs.map((glyph,i) => glyph[row].padEnd(widths
         text-shadow:-.055em 0 0 #ff88639c,.055em 0 0 #55dfffad,0 0 .45em #b8d5ff48;
         filter:drop-shadow(0 .08em .3em #060d21a6);
     }
-    :global(.section-active) .letters {
+    .arrived .letters {
         color:#bec6d2;
         opacity:.94;
     }
     @media(prefers-reduced-motion:no-preference) {
-        .letters {transition:color .6s ease, opacity .6s ease;}
-        :global(.section-active) .letters {
-            transition-duration:1.35s;
-            transition-delay:.24s;
+        .block-title {
+            --lift:min(2.1svh,20px);
+            transition:translate .5s ease;
         }
+        .letters {transition:color .5s ease, opacity .5s ease;}
+        .arrived {translate:0 calc(-1 * var(--lift));}
+        .arrived, .arrived .letters {
+            transition-duration:1.05s;
+            transition-timing-function:cubic-bezier(.2,.6,.23,1);
+        }
+    }
+    @media(max-width:1023px) {
+        .block-title {--lift:min(.84svh,8px);}
+    }
+    @media(prefers-reduced-motion:reduce) {
+        :global(.section-active) .letters {color:#bec6d2;opacity:.94;}
     }
 </style>

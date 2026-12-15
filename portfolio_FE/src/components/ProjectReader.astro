@@ -18,6 +18,8 @@ const flows = Object.keys(projectFlows) as (keyof typeof projectFlows)[];
 ))}
 <dialog id="project-reader" data-lenis-prevent aria-labelledby="reader-heading"></dialog>
 <script>
+    // A gallery script inside a template only runs if that page is the one opened.
+    import "../lib/projectScreens";
     import { bindProjectReader } from "../lib/projectReader";
 
     document.addEventListener("astro:page-load", () => {

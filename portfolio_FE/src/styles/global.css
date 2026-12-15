@@ -1008,6 +1008,11 @@ html.lenis, html.lenis body { height: auto; }
         flex-direction: column;
         justify-content: center;
     }
+    /* Content taller than the screen scrolls freely (applyPins) */
+    [data-pin].pin-free > .pin-viewport {
+        position: static;
+        height: auto;
+    }
 }
 /* Sections opting into the pin on mobile too (the hero's explosion) */
 @media (max-width: 1023px) {

@@ -19,7 +19,7 @@ The form posts directly to Web3Forms. The email link works without a key.
 ## Verification
 
 ```sh
-node --test src/lib/prismOptics.test.ts
+node --test src/lib/*.test.ts
 npm run build
 npm run preview
 ```
@@ -36,7 +36,7 @@ The preview serves files from `dist/`.
 - `src/components/demos/` contains browser models of the Rust tools. Pinz and noiz accept input. Fleetz and beatz use scripted sample data.
 - `src/pages/projects/[app].astro` renders a static diagram for each entry in `src/data/projectFlows.ts`. All explanations are visible at once. The return link restores the selection with `?work=`.
 - `src/data/projectDiagrams.ts` holds the node-and-line pictures. `Diagram.astro` draws each one twice: left to right for wide screens, top to bottom for phones. Keep private infrastructure out of them.
-- A project name in the index opens its page in the same sideways reader: screenshots, or a diagram when `sketchPages` lists the project.
+- Work and Index open projects in a reader that slides in from the right. Closing it restores the original scroll position and selection.
 - `AboutSection.astro` has three passages. On desktop, scrolling selects a complete passage. Swipe on touch screens or use the buttons and arrow keys. Reduced motion skips the transition.
 - `ProjectIndex.astro` groups additional entries from `src/data/projects.ts`. `ContactPanel.astro` contains the form and direct links.
 - The sidebar and mobile chapter bar link to English and Swedish CVs. The older about, projects and contact URLs redirect to homepage anchors.
@@ -45,14 +45,18 @@ The preview serves files from `dist/`.
 
 `src/lib/clouds.ts` renders the clouds. `lightBurst.ts` uses the ROOS glyphs to cast light through the opening cloud.
 `prismOptics.ts` traces seven wavelengths. Check the beam against the bio after adjustments to the pins in `smoothScroll.ts`.
-`projectLight.ts` draws a fine line from each project to the preview. Each selection sends one pulse to the preview.
-The lines bend slightly near the pointer. Reduced motion skips the pulse and the bend.
+`projectLight.ts` keeps the strands connected as the preview changes. The colors separate slightly near the pointer. The strands drift slowly and flex under the pointer. A soft highlight follows each selection.
+Reduced motion skips strand motion.
 
 The browser loads MP3 loops from `public/audio/` on demand. The loops come from the rain recordings in [noiz](https://github.com/Gaurgle/noiz).
 The noiz renderer trims and crossfades each recording before encoding. Web Audio generates the noise and tones locally.
 
 [Figtree](https://fontsource.org/fonts/figtree) supplies the reading text and project names.
-`BlockTitle.astro` builds four headings from the ROOS alphabet. The active heading dims as the section settles. Screen readers get plain text.
+`BlockTitle.astro` builds four headings from the ROOS alphabet. Each heading arrives with its content, then lifts and dims in place. Screen readers get plain text.
+Work, About and Index hold still on desktop while `data-pin` screens of scroll pass. Work and Index scroll freely when they are taller than the screen.
+`sectionMotion.ts` guides desktop scrolling to a nearby section after the wheel or trackpad stops. Touch scrolling stays native.
+Long jumps between chapters fade the page out and in. Short ones scroll.
+Reduced motion skips the lift, snap and panel movements.
 Victor Mono and the Noto Sans Mono subset preserve the block art. The site serves fonts and their licenses from `public/fonts/`.
 Screenshots live in `public/pictures/`. The share image is `public/og.jpg`.
 
