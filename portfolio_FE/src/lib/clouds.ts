@@ -796,9 +796,9 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
     // The clear-space haze reads the clouds' noise volume, already on unit 0.
     gl.uniform1i(gl.getUniformLocation(chromaticProgram,"noiseVolume"),0);
     gl.useProgram(program);
-    // A faint split always drifts around the sky; mouse movement and scroll
-    // speed each add a little more, and both ease back to the ambient level.
-    const chroma={x:.5,y:.5,targetX:.5,targetY:.5,progress:0,mouse:0,scroll:0,time:0,moved:-Infinity};
+    // A faint split always drifts around the sky; scroll speed adds a little
+    // more and eases back to the ambient level.
+    const chroma={x:.5,y:.5,targetX:.5,targetY:.5,progress:0,scroll:0,time:0};
     // How far the front copy leads, signed with the scroll direction (eased).
     const sky={lead:0};
     // The starfield is DOM; it hears the sky's curvature and hue through
@@ -810,10 +810,7 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
     let pointerAt: { x: number; y: number } | null=null;
     const pointerMove = (event: PointerEvent) => {
         if(event.pointerType==="touch") return;
-        chroma.targetX=event.clientX/window.innerWidth;
-        chroma.targetY=1-event.clientY/window.innerHeight;
-        chroma.moved=performance.now();
-        pointerAt={x:chroma.targetX,y:chroma.targetY};
+        pointerAt={x:event.clientX/window.innerWidth,y:1-event.clientY/window.innerHeight};
     };
     const pointerGone = () => { pointerAt=null; };
 
@@ -834,8 +831,8 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
     const sections=Array.from(document.querySelectorAll<HTMLElement>("[data-section]:not(#home)"))
         .filter(section=>getComputedStyle(section).position!=="fixed");
     let entrance=0, pageEnd=Infinity;
-    // Anchor the cloud approach to the hero curtain. The work selector and
-    // index flow freely, so neither consumes extra screens of weather.
+    // Anchor the cloud approach to the hero curtain. The sky's clock stands
+    // still while Work and Index are pinned, so neither spends weather.
     const WEATHER_HERO_PIN=.5;
     const heroPin=Number(document.querySelector<HTMLElement>("#home")?.dataset.pin ?? 0);
     const heroHold=Math.max(0,heroPin-WEATHER_HERO_PIN);
@@ -904,6 +901,13 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
     // The lead the light's clock last ran on. Reduced motion draws only on
     // change, so a lead measured after its first frame must still redraw.
     let leadInUse=0;
+    const pinHold=(section: HTMLElement | null)=> {
+        if(!section?.style.height) return {passed:0,ahead:0};
+        const box=section.getBoundingClientRect();
+        const total=Math.max(0,box.height-height);
+        const passed=Math.max(0,Math.min(total,-box.top));
+        return {passed:passed/height,ahead:(total-passed)/height};
+    };
     const render = (now: number) => {
         if(disposed) return;
         frame=requestAnimationFrame(render);
@@ -913,32 +917,30 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
         // document. Keep that region pinned to the hero's initial state;
         // fractional powers of a negative progress otherwise become NaN and
         // make the cloud disappear during a downward pull at the top.
-        const scroll=reduced.matches ? 0 : Math.max(0,window.scrollY/height);
+        const workHold=pinHold(projects), indexHold=pinHold(listingEl);
+        const scroll=reduced.matches ? 0
+            : Math.max(0,window.scrollY/height-workHold.passed-indexHold.passed);
         const motion=!reduced.matches;
         const idleAnimate=desktop.matches && motion;
         const step=last ? Math.min((now-last)/1000,.1) : 0;
         // Quick to rise, slow to settle, so the split never snaps on or off.
         const approach=(value: number, target: number)=>
             value+(target-value)*(1-Math.exp(-step*(target>value ? 6 : 1.8)));
-        const mouseActive=desktop.matches && now-chroma.moved<140;
         const scrollSpeed=last!==0 && previousScroll>=0
             ? Math.abs(scroll-previousScroll)/Math.max(step,1/60) : 0;
-        chroma.mouse=approach(chroma.mouse,mouseActive ? 1 : 0);
         chroma.scroll=approach(chroma.scroll,clamp01(scrollSpeed/1.5));
         // Signed: positive while the page scrolls down.
         const scrollVelocity=last!==0 && previousScroll>=0 ? (scroll-previousScroll)/Math.max(step,1/60) : 0;
         sky.lead+=(Math.max(-1,Math.min(1,scrollVelocity/1.5))-sky.lead)*(1-Math.exp(-step*4));
         if(motion) chroma.time+=step;
-        if(!mouseActive) {
-            // At rest the split direction wanders on a slow orbit.
-            chroma.targetX=.5+.38*Math.cos(chroma.time*.11);
-            chroma.targetY=.5+.38*Math.sin(chroma.time*.083);
-        }
-        const follow=1-Math.exp(-step*(mouseActive ? 8 : 1.5));
+        // The split direction wanders on a slow orbit.
+        chroma.targetX=.5+.38*Math.cos(chroma.time*.11);
+        chroma.targetY=.5+.38*Math.sin(chroma.time*.083);
+        const follow=1-Math.exp(-step*1.5);
         chroma.x+=(chroma.targetX-chroma.x)*follow;
         chroma.y+=(chroma.targetY-chroma.y)*follow;
         chroma.progress=motion
-            ? .12+.05*Math.sin(chroma.time*.37)+chroma.mouse*.15+chroma.scroll*.1 : 0;
+            ? .12+.05*Math.sin(chroma.time*.37)+chroma.scroll*.1 : 0;
         // Reduced motion freezes the weather, but the lenses still follow
         // their text down the page: only a page scroll redraws (the frozen
         // clouds are resampled, not ray-marched again).
@@ -950,7 +952,7 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
         // it only resamples the cached clouds instead of ray-marching again.
         // Aim the split at the open sky alongside the introduction. Keep
         // the launch inside the first cloud's lifetime, even on short screens.
-        const aboutAt=about ? scroll+about.getBoundingClientRect().top/height : 3;
+        const aboutAt=about ? scroll+about.getBoundingClientRect().top/height+indexHold.passed-workHold.ahead : 3;
         const cloudReady=heroHold+(desktop.matches ? 1.35 : 1.6);
         const prismAt=Math.max(cloudReady+RUN_IN,Math.min(aboutAt-.85,2.5));
         const runInStart=prismAt-RUN_IN;
@@ -978,7 +980,8 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
                 const top=section.getBoundingClientRect().top/height;
                 return top>.15 && top<.9 ? Math.sin((top-.15)/.75*Math.PI)**2 : 0;
             })) : 0;
-            pageEnd=(document.documentElement.scrollHeight-window.innerHeight)/height;
+            pageEnd=(document.documentElement.scrollHeight-window.innerHeight)/height
+                -workHold.passed-workHold.ahead-indexHold.passed-indexHold.ahead;
         }
         const opening=motion ? Math.min(1,scroll/1.15) : 1;
         // Section entrances lift a cloud in front of the content. The hero
@@ -1004,6 +1007,7 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
         let lensCount=0;
         for(const element of lensElements) {
             if(lensCount===4) break;
+            if(element.parentElement?.hidden || element.parentElement?.inert) continue;
             const inPanel=contactPanel?.contains(element) ?? false;
             if(inPanel && panelReveal<=0) continue;
             const box=element.getBoundingClientRect();
@@ -1100,7 +1104,7 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
         // there it forms over the last screens alone. `closing` stays the
         // short final ramp the ambient weather dissolves against.
         const finaleFrom=idleAnimate && listingEl
-            ? Math.min(scroll+listingEl.getBoundingClientRect().top/height-1.3,pageEnd-1.3)
+            ? Math.min(scroll+listingEl.getBoundingClientRect().top/height+indexHold.passed-workHold.ahead-1.3,pageEnd-1.3)
             : pageEnd-1.3;
         const finaleProgress=motion ? clamp01((scroll-finaleFrom)/Math.max(pageEnd-finaleFrom,1e-3)) : 0;
         if(finaleProgress>0) {

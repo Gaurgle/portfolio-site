@@ -1,5 +1,6 @@
 import Lenis from "lenis";
 import { setupPortal } from "./portal";
+import { headingArrived, shouldSnap } from "./sectionMotion";
 
 /**
  * Scroll engine for the one-page "terminal session" site.
@@ -162,7 +163,7 @@ function springTo(target: number, response: number, onComplete?: () => void): vo
     }
     // Lenis reports velocity in pixels per frame.
     const { duration, easing } = springEase(distance, lenis.velocity * 60, response);
-    lenis.scrollTo(target, { duration, easing, onComplete });
+    lenis.scrollTo(target, { duration, easing, onComplete, userData: { spring: true } });
 }
 
 /* ------------------------------------------------------------------ */
@@ -527,6 +528,16 @@ function layoutStatic(): void {
 /* Pinned dwell sections                                               */
 /* ------------------------------------------------------------------ */
 
+/** Measures the stage at its natural height. One taller than the screen keeps
+ *  `pin-free`, since a pin would put its last rows out of reach. */
+function fitsScreen(section: HTMLElement): boolean {
+    const stage = section.querySelector<HTMLElement>(".pin-viewport");
+    section.classList.add("pin-free");
+    const fits = !!stage && stage.offsetHeight <= layoutViewportH + 1;
+    section.classList.toggle("pin-free", !fits);
+    return fits;
+}
+
 /**
  * `data-pin="0.6"` gives a section 60vh of extra height; its `.pin-viewport`
  * child sticks for that dwell, so every page holds you (journey-style)
@@ -537,6 +548,10 @@ function applyPins(): void {
         // Mobile skips pins unless the section opts in (data-pin-mobile,
         // e.g. the hero so its explosion plays on a held screen).
         if (!isDesktop() && !section.hasAttribute("data-pin-mobile")) {
+            section.style.height = "";
+            continue;
+        }
+        if (section.hasAttribute("data-pin-fits") && !fitsScreen(section)) {
             section.style.height = "";
             continue;
         }
@@ -935,6 +950,11 @@ function bindScrollDriven(reduced: boolean): void {
     // until the reveal is near, or a hard overscroll bounce at the top
     // flashes it through the gap behind the lifting page.
     const panel = document.querySelector<HTMLElement>(".contact-panel");
+    const headings = reduced ? [] : Array.from(document.querySelectorAll<HTMLElement>(".block-title"), title => ({
+        title,
+        stage: title.closest<HTMLElement>(".pin-viewport, [data-section]")!,
+        distance: 0,
+    }));
     const heroScrub = reduced
         ? null
         : document.querySelector<HTMLElement>("[data-hero-scrub]");
@@ -1034,6 +1054,7 @@ function bindScrollDriven(reduced: boolean): void {
     // wherever the spring has got to. The page springs to the seat the last
     // movement was heading for (momentum projected, as a flick lands where
     // it is going) when it rests somewhere no reader should be left:
+    // - just short of a section heading;
     // - inside a handover between two journey stops or two featured
     //   projects, with two half-faded texts on stage;
     // - part way into the contact reveal, the page edge hanging over the
@@ -1051,9 +1072,7 @@ function bindScrollDriven(reduced: boolean): void {
             window.removeEventListener("touchcancel", onTouchEnd);
         });
 
-        /** The seat nearest to where the movement was heading, when `y`
-         *  rests inside a handover or the contact reveal; null anywhere else. */
-        const snapTarget = (y: number, velocity: number): number | null => {
+        const snapTarget = (y: number, velocity: number, from: number): number | null => {
             // Apple's scroll projection (deceleration 0.998 per ms).
             const projected = y + (velocity / 1000) * 0.998 / (1 - 0.998);
             for (const s of stacks) {
@@ -1076,6 +1095,13 @@ function bindScrollDriven(reduced: boolean): void {
                 const centre = (k: number) => sc.top + sc.buffer + k * sc.per + (arrive + sc.per) / 2;
                 const before = centre(i - 1), after = centre(i);
                 return Math.abs(projected - before) < Math.abs(projected - after) ? before : after;
+            }
+            // On tall screens the Contact reveal can start just 25px past
+            // Index. Resolve a nearby landing before projecting into Contact.
+            for (const { stage, distance } of headings) {
+                if (stage === panel) continue;
+                const target = y + distance;
+                if (shouldSnap(distance, target - from, layoutViewportH, !!stage.closest("#index.pin-free"))) return target;
             }
             if (panel) {
                 const open = document.documentElement.scrollHeight - window.innerHeight;
@@ -1107,20 +1133,21 @@ function bindScrollDriven(reduced: boolean): void {
             if (moving && !motionFrom) motionFrom = [lastAt, lastY];
             lastY = y;
             lastAt = now;
-            if (touching || anchorBypass || moving || !motionFrom) {
+            const scripted = anchorBypass || lenis.userData.spring;
+            if (touching || scripted || moving || !motionFrom) {
                 restSince = -1;
-                if (touching || anchorBypass) motionFrom = null;
+                if (touching || scripted) motionFrom = null;
                 return;
             }
             if (restSince < 0) restSince = now;
             if (now - restSince < 150) return;
-            // Average velocity of the whole movement, px/s. The movement is
-            // then spent; the next one (the spring's own, too) is measured
-            // afresh, and a seat it lands on is never a snap target.
+            // Only project the original gesture. The spring must not trigger a second snap.
             const span = (restSince - motionFrom[0]) / 1000;
-            const velocity = span > 0 ? (y - motionFrom[1]) / span : 0;
+            const from = motionFrom[1];
+            const velocity = span > 0 ? (y - from) / span : 0;
             motionFrom = null;
-            const target = snapTarget(y, velocity);
+            if (lenis.isStopped || !isDesktop() || prefersReducedMotion()) return;
+            const target = snapTarget(y, velocity, from);
             if (target !== null) springTo(target, 0.4);
         };
         cleanups.push(() => (restTick = null));
@@ -1256,6 +1283,15 @@ function bindScrollDriven(reduced: boolean): void {
         : Array.from(document.querySelectorAll<HTMLElement>("[data-depth]"))
             .map((el) => ({ el, depth: parseFloat(el.dataset.depth ?? "0"), shift: 0 }));
 
+    const settleHeadings = (atRest = false) => {
+        for (const {title,distance} of headings) {
+            const lifted = title.classList.contains("arrived");
+            title.classList.toggle("arrived",headingArrived(distance,viewportH,lifted,atRest));
+        }
+    };
+    let headingTimer = 0;
+    cleanups.push(() => window.clearTimeout(headingTimer));
+
     let lastScrub = "";
     const onScroll = () => {
         const progress = lenis ? lenis.progress : nativeProgress();
@@ -1268,6 +1304,11 @@ function bindScrollDriven(reduced: boolean): void {
         // the browser to settle this frame's styles and layout early.
         const markRects = marks.map((m) => (m.parentElement ?? m).getBoundingClientRect());
         const depthRects = depthEls.map((d) => d.el.getBoundingClientRect());
+        for (const heading of headings) {
+            heading.distance = heading.stage === panel
+                ? document.documentElement.scrollHeight - window.innerHeight - scroll
+                : heading.stage.getBoundingClientRect().top;
+        }
         let reveal = 0;
         if (contactMark && panel) {
             const open = document.documentElement.scrollHeight - window.innerHeight;
@@ -1276,6 +1317,13 @@ function bindScrollDriven(reduced: boolean): void {
         }
 
         bio?.draw(scroll);
+        settleHeadings();
+        if (headings.length) {
+            // Let the desktop snap start first. Near misses still get the
+            // same lift as a pinned section without moving the page again.
+            window.clearTimeout(headingTimer);
+            headingTimer = window.setTimeout(() => settleHeadings(true), lenis ? 210 : 130);
+        }
         if (bar) {
             bar.style.transform = `scaleX(${progress || 0})`;
             // The tip's refraction drifts through the spectrum on the way down.

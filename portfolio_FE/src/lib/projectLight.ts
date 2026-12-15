@@ -5,6 +5,7 @@ interface Point { x: number; y: number }
 interface Projection {
     sources: Point[];
     end: Point;
+    extent: Point;
     width: number;
     wide: boolean;
     selected: number;
@@ -12,11 +13,11 @@ interface Projection {
 }
 
 const steps = 120;
-const pulseDuration = 1450;
 const ease = (t: number) => t * t * (3 - 2 * t);
 const mix = (a: number,b: number,t: number) => a + (b-a)*t;
+const samePoint = (a: Point, b: Point) => a.x===b.x && a.y===b.y;
 
-function route(source: Point, index: number, layout: Projection) {
+function route(source: Point, index: number, layout: Projection, previous?: Ray) {
     const { end, wide, width } = layout;
     // On small screens an upper tab passes its light between the lower two
     // names. Keep the beam fine until it clears the type.
@@ -39,11 +40,20 @@ function route(source: Point, index: number, layout: Projection) {
             y = mix(startY,end.y,u);
         }
         const taper = Math.sin(Math.PI*u);
-        return {x,y,taper,offset:0};
+        const old = previous?.[i];
+        const phase = t*18+index*2.7;
+        const ripple = .65*Math.sin(phase)+.35*Math.sin(phase*3.1);
+        return {
+            x:old?.x ?? x, y:old?.y ?? y, targetX:x, targetY:y,
+            taper, ripple, offset:old?.offset ?? 0, velocity:old?.velocity ?? 0, split:0,
+        };
     });
 }
 
-type Ray = ReturnType<typeof route>;
+type Ray = (Point & {
+    targetX: number; targetY: number;
+    taper: number; ripple: number; offset: number; velocity: number; split: number;
+})[];
 
 // Pick up thin bands of the screen and fan them back into the beam.
 // Reuse a still, faint impression of the screen behind the line.
@@ -73,7 +83,7 @@ function scatterImage(image: HTMLImageElement) {
     return film;
 }
 
-/** A single pulse per selection. No animation clock runs on an idle line. */
+/** Keep the slow drift local to the visible Work section. */
 export function projectLight(canvas: HTMLCanvasElement, group: HTMLElement) {
     const context = canvas.getContext("2d");
     if (!context) return;
@@ -82,17 +92,18 @@ export function projectLight(canvas: HTMLCanvasElement, group: HTMLElement) {
     let pointer: Point | null = null;
     let projection: Projection | undefined;
     let rays: Ray[] = [];
-    let brightness: number[] = [];
+    const brightness: number[] = [];
     let frame = 0, last = 0, visible = false;
+    let phase = 0, pulse = 0, pressed = false;
     let left = 0, top = 0;
-    let pending = true;
-    let started = -Infinity;
+    let pending: Projection | undefined;
     let scatter: HTMLCanvasElement | undefined;
+    let scatterIndex = -1;
 
-    function line(ray: Ray, wide: boolean, fringe: number, colour: string, width: number, alpha: number) {
+    function line(ray: Ray, wide: boolean, fringe: number, colour: string | CanvasGradient, width: number, alpha: number) {
         ctx.beginPath();
         for (const p of ray) {
-            const shift = p.offset + p.taper*fringe;
+            const shift = p.offset + p.taper*p.ripple*.55 + p.split*fringe;
             ctx.lineTo(p.x+(wide ? 0 : shift),p.y+(wide ? shift : 0));
         }
         ctx.lineWidth = width;
@@ -101,92 +112,121 @@ export function projectLight(canvas: HTMLCanvasElement, group: HTMLElement) {
         ctx.stroke();
     }
 
-    // Only the part under a finger or cursor yields. The endpoints stay fixed.
-    function touch(ray: Ray, wide: boolean, blend: number) {
-        let moving = false;
+    function advance(ray: Ray, wide: boolean, blend: number, dt: number, index: number) {
         for (const p of ray) {
-            let target = 0;
+            if (Math.abs(p.x-p.targetX)+Math.abs(p.y-p.targetY)<.05) {
+                p.x = p.targetX;
+                p.y = p.targetY;
+            } else {
+                p.x = mix(p.x,p.targetX,blend);
+                p.y = mix(p.y,p.targetY,blend);
+            }
+            const t = index*2.7 + phase;
+            let target = p.taper*(1.9*Math.sin(t+p.taper*2)+.7*Math.sin(t*.61+p.ripple));
             if (pointer && !still.matches) {
                 const dx = pointer.x-p.x, dy = pointer.y-p.y;
-                target = p.taper*(wide ? dy : dx)*.24*Math.exp(-(dx*dx+dy*dy)/900);
+                const pull = pressed ? .9 : .5;
+                const reach = pressed ? 6500 : 2800;
+                target += p.taper*(wide ? dy : dx)*pull*Math.exp(-(dx*dx+dy*dy)/reach);
             }
-            if (Math.abs(target-p.offset) < .02) p.offset = target;
+            // Damped tension lets a brushed strand give, then settle back.
+            if (still.matches) p.offset = p.velocity = 0;
             else {
-                p.offset = mix(p.offset,target,blend);
-                moving = true;
+                p.velocity += ((target-p.offset)*320-19*p.velocity)*dt;
+                p.offset += p.velocity*dt;
             }
+            // Uneven dispersion through the middle, still joined at both ends.
+            p.split = p.taper*(1+.48*p.ripple+.035*Math.abs(p.offset));
         }
-        return moving;
     }
 
-    function pulse(ray: Ray, wide: boolean, t: number) {
-        const sample = t*steps;
-        const i = Math.floor(sample);
-        const a = ray[i], b = ray[i+1];
-        const offset = mix(a.offset,b.offset,sample-i);
-        const x = mix(a.x,b.x,sample-i) + (wide ? 0 : offset);
-        const y = mix(a.y,b.y,sample-i) + (wide ? offset : 0);
-        // Stretch the light along the tangent so it reads as part of the trace.
-        const r = wide ? 27 : 14;
-        ctx.save();
-        ctx.translate(x,y);
-        ctx.rotate(Math.atan2(b.y-a.y,b.x-a.x));
-        ctx.scale(1,.38);
-        const glow = ctx.createRadialGradient(0,0,0,0,0,r);
-        glow.addColorStop(0,"#ffffff");
-        glow.addColorStop(.14,"#d4edff96");
-        glow.addColorStop(1,"#b5cdff00");
-        ctx.fillStyle = glow;
-        ctx.globalAlpha = .68*Math.sin(Math.PI*t);
-        ctx.fillRect(-r,-r,2*r,2*r);
-        ctx.restore();
+    function trace(ray: Ray, wide: boolean, strength: number) {
+        const light = (wide ? .25 : 0)+strength*.75;
+        const spread = wide ? 3 : 1.65;
+        line(ray,wide,0,"#c6c1ff",spread*5.5,.04*light);
+        line(ray,wide,-spread,"#ff825e",spread*1.9,.13*light);
+        line(ray,wide,-spread*.45,"#ffd69b",spread*1.3,.16*light);
+        line(ray,wide,spread*.42,"#87e6dc",spread*1.25,.16*light);
+        line(ray,wide,spread,"#9588ff",spread*2,.18*light);
+        line(ray,wide,0,"#fff4e3",spread*.85,.17*light);
+    }
+
+    function fit(next: Projection) {
+        const {sources,extent,selected,wide,end} = next;
+        const previous = projection;
+        if (previous?.selected !== selected) pulse = 0;
+        projection = next;
+        const resize = !previous || wide !== previous.wide || next.width !== previous.width;
+        if (!resize && samePoint(previous.end,end) && samePoint(previous.extent,extent)
+            && sources.every((p,i) => samePoint(p,previous.sources[i]))) return;
+        rays = sources.map((p,i) => {
+            brightness[i] ??= i===selected ? 1 : 0;
+            return route(p,i,next,resize ? undefined : rays[i]);
+        });
+        const points = [...sources,extent];
+        const pad = wide ? 100 : 38;
+        const xs = points.map(p=>p.x), ys = points.map(p=>p.y);
+        left = Math.floor(Math.min(...xs))-pad;
+        top = Math.floor(Math.min(...ys))-pad;
+        const w = Math.ceil(Math.max(...xs))-left+pad;
+        const h = Math.ceil(Math.max(...ys))-top+pad;
+        const ratio = Math.min(devicePixelRatio,1.75);
+        canvas.style.cssText = `left:${left}px;top:${top}px;width:${w}px;height:${h}px`;
+        // Even assigning the same dimensions erases the bitmap. Resize only in the paint frame.
+        if (canvas.width !== Math.ceil(w*ratio)) canvas.width = Math.ceil(w*ratio);
+        if (canvas.height !== Math.ceil(h*ratio)) canvas.height = Math.ceil(h*ratio);
+        ctx.setTransform(ratio,0,0,ratio,-left*ratio,-top*ratio);
     }
 
     function tick(now: number) {
         frame = 0;
-        if (!visible || !projection || document.hidden) return;
-        const {selected,wide,image,end} = projection;
-        if (pending) {
-            started = now;
-            pending = false;
-        }
-        if (still.matches) started = -Infinity;
-        const t = (now-started)/pulseDuration;
-        const blend = still.matches ? 1 : 1-Math.exp(-Math.min(now-last,40)/124);
+        if (!visible || document.hidden) return;
+        if (!pending && !still.matches && !pointer && now-last<1000/32) return refresh();
+        if (pending) fit(pending);
+        pending = undefined;
+        if (!projection) return;
+        const {selected,wide,image} = projection;
+        const dt = Math.min((now-last)/1000, .04);
+        const blend = still.matches ? 1 : 1-Math.exp(-dt/.164);
+        if (!still.matches) phase += dt*1.25;
+        pulse = still.matches ? 1 : Math.min(1,pulse+dt/1.65);
         last = now;
-        let moving = t<1;
         ctx.clearRect(left,top,canvas.width,canvas.height);
         ctx.globalCompositeOperation = "lighter";
         ctx.lineJoin = "round";
-        if (image?.naturalWidth) {
-            scatter ??= scatterImage(image);
-            if (scatter) {
-                ctx.save();
-                ctx.translate(end.x,end.y);
-                if (!wide) ctx.rotate(Math.PI/2);
-                ctx.globalAlpha = .22*brightness[selected];
-                const w = wide ? 165 : 56;
-                ctx.drawImage(scatter,-w,-w*.58,w,w*1.16);
-                ctx.restore();
-            }
+        if (image?.naturalWidth && !scatter) {
+            scatter = scatterImage(image);
+            scatterIndex = selected;
         }
         rays.forEach((ray,i) => {
             const goal = i===selected ? 1 : 0;
             if (Math.abs(goal-brightness[i]) < .003) brightness[i] = goal;
             else {
                 brightness[i] = mix(brightness[i],goal,blend);
-                moving = true;
             }
             const strength = brightness[i];
             if (!wide && !strength) return;
-            if (touch(ray,wide,blend)) moving = true;
-            const fringe = wide ? 1.65 : 1;
-            line(ray,wide,-fringe,"#ffaf86",.83,.24*strength);
-            line(ray,wide,fringe,"#8acaff",.83,.29*strength);
-            line(ray,wide,0,"#d5e4f6",.95,(wide ? .25 : 0)+strength*.45);
-            if (i===selected && t<1) pulse(ray,wide,t);
+            advance(ray,wide,blend,dt,i);
+            if (i===scatterIndex && scatter && strength) {
+                ctx.save();
+                ctx.translate(ray[steps].x,ray[steps].y);
+                if (!wide) ctx.rotate(Math.PI/2);
+                ctx.globalAlpha = .13*strength;
+                const w = wide ? 165 : 56;
+                ctx.drawImage(scatter,-w,-w*.58,w,w*1.16);
+                ctx.restore();
+            }
+            trace(ray,wide,strength);
+            if (i===selected && pulse<1) {
+                const p = ray[Math.round(pulse*steps)];
+                const x = p.x+(wide ? 0 : p.offset), y = p.y+(wide ? p.offset : 0);
+                const glow = ctx.createRadialGradient(x,y,0,x,y,wide ? 68 : 32);
+                glow.addColorStop(0,"#fff4df");
+                glow.addColorStop(1,"#fff4df00");
+                line(ray,wide,0,glow,wide ? 5 : 3,.26*strength*Math.sin(Math.PI*pulse));
+            }
         });
-        if (moving && !still.matches) refresh();
+        if (!still.matches) refresh();
     }
 
     function refresh() {
@@ -194,12 +234,14 @@ export function projectLight(canvas: HTMLCanvasElement, group: HTMLElement) {
     }
     function move(event: PointerEvent) {
         if (still.matches) return;
+        pressed = event.buttons !== 0;
         const rect = group.getBoundingClientRect();
         pointer = {x:event.clientX-rect.left,y:event.clientY-rect.top};
         refresh();
     }
     function release() {
         if (!pointer) return;
+        pressed = false;
         pointer = null;
         refresh();
     }
@@ -213,29 +255,14 @@ export function projectLight(canvas: HTMLCanvasElement, group: HTMLElement) {
     group.addEventListener("load",refresh,{capture:true,signal});
     group.addEventListener("pointermove",move,{passive:true,signal});
     group.addEventListener("pointerdown",move,{passive:true,signal});
+    group.addEventListener("pointerup",release,{signal});
     group.addEventListener("pointerleave",release,{signal});
     group.addEventListener("pointercancel",release,{signal});
     document.addEventListener("visibilitychange",refresh,{signal});
     still.addEventListener("change",refresh,{signal});
     return {
         layout(next: Projection) {
-            if (next.selected !== projection?.selected) pending = true;
-            projection = next;
-            const {sources,end,selected,wide} = next;
-            rays = sources.map((p,i) => route(p,i,next));
-            if (!brightness.length) brightness = rays.map((_,i) => i===selected ? 1 : 0);
-            const points = [...sources,end];
-            const pad = wide ? 100 : 38;
-            const xs = points.map(p=>p.x), ys = points.map(p=>p.y);
-            left = Math.floor(Math.min(...xs))-pad;
-            top = Math.floor(Math.min(...ys))-pad;
-            const w = Math.ceil(Math.max(...xs))-left+pad;
-            const h = Math.ceil(Math.max(...ys))-top+pad;
-            const ratio = Math.min(devicePixelRatio,1.75);
-            canvas.style.cssText = `left:${left}px;top:${top}px;width:${w}px;height:${h}px`;
-            canvas.width = Math.ceil(w*ratio);
-            canvas.height = Math.ceil(h*ratio);
-            ctx.setTransform(ratio,0,0,ratio,-left*ratio,-top*ratio);
+            pending = next;
             refresh();
         },
         destroy() {

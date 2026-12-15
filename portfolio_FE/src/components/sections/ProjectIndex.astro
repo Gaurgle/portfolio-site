@@ -13,31 +13,35 @@ const topics = [
     { title: "Systems", names: ["syncz","spaze","Studio Tools","This Site"] },
 ];
 ---
-<section id="index" class="work-section" data-section="index" aria-labelledby="archive-title">
-    <div data-lens>
-        <BlockTitle id="archive-title" word="INDEX" label="Project index" />
-        <div class="filters" role="group" aria-label="Filter projects">
-            {topics.map(({title},i) => <button type="button" aria-pressed={i===0}>{title}</button>)}
-        </div>
-        {topics.map(({names,title},i) => (
-            <ul aria-label={title} hidden={i!==0}>
-                {projects.filter(p => names.includes(p.projectTitle)).map(p => (
-                    <li>
-                        <h3>{page(p.projectTitle)
-                            ? <a data-reader href={`/projects/${page(p.projectTitle)}/`}>{p.projectTitle}</a>
-                            : p.projectTitle}</h3>
-                        <p>{p.description}</p>
-                        <div class="links">
-                            {page(p.projectTitle) &&
-                                <a data-reader href={`/projects/${page(p.projectTitle)}/`} aria-label={`Explore ${p.projectTitle}`}>
-                                    {p.mockup ? "Mockup" : screens.has(p.projectTitle) ? "View" : "Diagram"} →
-                                </a>}
-                            {p.link !== "#" && <a href={p.link} aria-label={`${p.projectTitle} on GitHub`}>GitHub</a>}
-                        </div>
-                    </li>
+<section id="index" class="work-section" data-section="index" data-pin=".6" data-pin-fits aria-labelledby="archive-title">
+    <div class="pin-viewport">
+        <div data-lens>
+            <BlockTitle id="archive-title" word="INDEX" label="Project index" />
+            <div class="filters" role="group" aria-label="Filter projects">
+                {topics.map(({title},i) => <button type="button" aria-pressed={i===0}>{title}</button>)}
+            </div>
+            <div class="entries">
+                {topics.map(({names,title},i) => (
+                    <ul aria-label={title} hidden={i!==0}>
+                        {projects.filter(p => names.includes(p.projectTitle)).map(p => (
+                            <li>
+                                <h3>{page(p.projectTitle)
+                                    ? <a data-reader href={`/projects/${page(p.projectTitle)}/`}>{p.projectTitle}</a>
+                                    : p.projectTitle}</h3>
+                                <p>{p.description}</p>
+                                <div class="links">
+                                    {page(p.projectTitle) &&
+                                        <a data-reader href={`/projects/${page(p.projectTitle)}/`} aria-label={`Explore ${p.projectTitle}`}>
+                                            {p.mockup ? "Mockup" : screens.has(p.projectTitle) ? "View" : "Diagram"} →
+                                        </a>}
+                                    {p.link !== "#" && <a href={p.link} aria-label={`${p.projectTitle} on GitHub`}>GitHub</a>}
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
                 ))}
-            </ul>
-        ))}
+            </div>
+        </div>
     </div>
 </section>
 <script>
@@ -45,21 +49,24 @@ const topics = [
         const buttons = document.querySelectorAll<HTMLButtonElement>("#index button");
         const lists = Array.from(document.querySelectorAll<HTMLElement>("#index ul"));
         const preview = new URLSearchParams(location.search).get("preview");
-        buttons.forEach((button, i) => button.addEventListener("click", () => {
-            if (!lists[i].hidden) return;
-            buttons.forEach((b, n) => {
-                b.setAttribute("aria-pressed", String(n === i));
-                lists[n].hidden = n !== i;
-            });
-        }));
+        let current = 0;
+        const select = (i: number) => {
+            if (current === i) return;
+            buttons[current].setAttribute("aria-pressed", "false");
+            buttons[i].setAttribute("aria-pressed", "true");
+            lists[current].hidden = true;
+            lists[i].hidden = false;
+            current = i;
+        };
+        buttons.forEach((button, i) => button.addEventListener("click", () => select(i)));
         const match = lists.findIndex(list => Array.from(list.querySelectorAll("a[data-reader]"))
             .some(a => a.getAttribute("href") === `/projects/${preview}/`));
-        if (match >= 0) buttons[match].click();
+        if (match >= 0) select(match);
     });
 </script>
 <style>
-    section {min-height:100lvh; padding-block:clamp(6rem,14svh,10rem) 2rem;text-shadow:var(--halo);}
-    section {--title-width:min(29rem,72vw);}
+    section {--title-width:min(29rem,72vw);text-shadow:var(--halo);}
+    #index .pin-viewport {min-height:100lvh;justify-content:flex-start;padding-block:clamp(6rem,14svh,10rem) 2rem;}
     .filters {display:flex;gap:clamp(1rem,3vw,3rem);margin-block:2rem 1rem;font:500 clamp(.94rem,1.3vw,1.24rem) var(--text-font);}
     button {color:#b8c5d6;min-height:44px;position:relative;text-shadow:var(--halo);transition:color .35s;}
     button::after {content:"";position:absolute;inset:auto 0 0;height:1px;background:white;transform-origin:left;scale:0 1;transition:scale .35s;}
@@ -78,8 +85,15 @@ const topics = [
         li:nth-child(2){animation-delay:.045s}li:nth-child(3){animation-delay:.09s}li:nth-child(4){animation-delay:.135s}
         @keyframes write {from {opacity:0;clip-path:inset(0 60% 0 0)} to {opacity:1;clip-path:inset(0)}}
     }
+    .entries {display:grid;}
+    .entries ul {grid-area:1/1;min-width:0;}
+    .entries ul[hidden] {display:block !important;visibility:hidden;}
+    @media(min-width:1024px) and (max-height:720px) {
+        #index .pin-viewport {padding-block:4rem 1.5rem;}
+        li {padding-block:.85rem;}
+    }
     @media(max-width:800px) {
-        section {padding-block:clamp(4.5rem,10svh,6rem) 5.5rem;}
+        #index .pin-viewport {padding-block:clamp(4.5rem,10svh,6rem) 5.5rem;}
         li {grid-template-columns:1fr auto;gap:.45rem;min-height:7.5rem;padding-block:1rem;}
         p {grid-row:2;grid-column:span 2;}
         .links {grid-column:2;grid-row:1;}
