@@ -186,6 +186,12 @@ const vertex = `#version 300 es
 in vec2 position;
 void main() { gl_Position = vec4(position, 0., 1.); }
 `;
+const titleField = `
+uniform vec4 titleBounds;
+float titleRadius(vec2 at) {
+    return length((at-titleBounds.xy)/max(titleBounds.zw,vec2(1.))*vec2(.62,.67));
+}
+`;
 const fragment = `#version 300 es
 precision highp float;
 precision highp sampler3D;
@@ -201,8 +207,11 @@ uniform float formation;
 uniform int steps;
 uniform float flash;
 uniform vec3 flashAt;
+uniform float titleDepth;
+${titleField}
 ${opticalField}
-out vec4 color;
+layout(location=0) out vec4 color;
+layout(location=1) out vec4 titleCover;
 float noise(vec3 p) { return texture(noiseVolume, p).r; }
 float field(vec3 p) {
     vec3 wind = vec3(time * .003, time * .001, 0.) + seed;
@@ -234,19 +243,25 @@ void main() {
     vec3 rd = (transpose(rotation)*direction)/scale;
     vec2 hit = intersectBox(ro,rd);
     float start = max(0.,hit.x);
+    titleCover=vec4(0.);
     if(hit.y <= start) { color=vec4(0.); return; }
     float dt = (hit.y-start)/float(steps);
     // A fixed per-pixel offset breaks slice banding without animated grain.
     float jitter = fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);
     float t = start + dt*jitter;
     float transmittance=1.;
+    // Only rays near the letters need density past the cloud's visible surface.
+    float titleDistance=titleRadius(gl_FragCoord.xy)<1.6 ? titleDepth/-direction.z : 0.;
+    float vapor=0.;
     vec3 radiance=vec3(0.);
     vec3 light=normalize(transpose(rotation)*vec3(-.6,.9,.25));
     for(int i=0;i<88;i++) {
-        if(i>=steps || transmittance<.015) break;
+        if(i>=steps || (transmittance<.015 && (t>=titleDistance+dt*.5 || vapor>12.))) break;
         vec3 p=ro+rd*t;
         float d=field(p);
-        if(d>.015) {
+        // A partial step at the title plane keeps the optical depth continuous in both directions.
+        vapor+=d*clamp(titleDistance-t+dt*.5,0.,dt);
+        if(d>.015 && transmittance>=.015) {
             float shadow=0.;
             for(int j=1;j<=4;j++) {
                 float distance=float(j)*.19;
@@ -297,6 +312,8 @@ void main() {
     // Premultiplied alpha preserves wisps over the existing star layers.
     float alpha=(1.-transmittance)*strength;
     color=vec4(radiance*strength,alpha);
+    // The bright lettering shines through more vapor than the background sky.
+    titleCover=vec4((1.-exp(-.38*vapor))*strength);
 }
 `;
 // Chromatic pass, adapted from Aceternity's Chromatic Image: the rendered sky
@@ -308,6 +325,9 @@ precision highp float;
 precision highp sampler3D;
 uniform sampler3D noiseVolume;
 uniform sampler2D scene;
+uniform sampler2D titleCover;
+${titleField}
+uniform float titlePass;
 uniform vec2 resolution;
 uniform vec2 pointer;
 uniform float progress;
@@ -441,9 +461,8 @@ void main() {
     vec3 q=vec3(uv*vec2(aspect,1.)*.55,skyTime*.0045);
     vec2 curve=vec2(texture(noiseVolume,q).r,texture(noiseVolume,q+.37).r)-.5;
     base+=curve*.007;
-    // The copy in front of the page is nearer, so it leads the cloud a
-    // little while the page moves and settles back onto it at rest.
-    if(layer==1) base.y-=frontLead;
+    // Both layers sample the same cloud throughout the crossing, including outside the letters.
+    if(layer==1) base.y-=frontLead*(1.-titlePass);
     float band=sin(uv.y*24.+pointer.x*5.);
     float fineBand=sin(uv.y*71.-pointer.y*4.);
     base.x+=(band*.72+fineBand*.28)*displacement*progress*.16;
@@ -475,7 +494,7 @@ void main() {
     float beamAlpha=0.;
     // Both layers share the same stationary grain at the final pixel size.
     float grain=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
-    if(layer==0 && gleam>0.) {
+    if((layer==0 || titlePass>0.) && gleam>0.) {
         // Resample at the same warped coordinate as the cloud. Cloud opacity
         // occludes the clear-space view per channel, run-in included; the
         // volume already supplies the scattered view of this light.
@@ -546,7 +565,21 @@ void main() {
     float wash=texture(noiseVolume,vec3(uv*vec2(aspect,1.)*.3,skyTime*.003+.5)).r;
     sky.rgb+=(skyTint-.86)*.035*(.4+.6*wash)*(1.-sky.a);
     // The copy covers the sky's seam by its own alpha; it adds that much back.
-    color=layer==1 ? shaded*lift+vec4(portalSeam*raw.a*lift,0.) : sky;
+    vec4 front=shaded*lift+vec4(portalSeam*raw.a*lift,0.);
+    if(titlePass>0.) {
+        // Resolve the cloud's color before splitting it across the title. Only the amount
+        // of vapor in front of the letters depends on their position.
+        vec4 composite=front+sky*(1.-front.a);
+        composite.rgb=min(composite.rgb,vec3(composite.a));
+        float density=texture(titleCover,base).r;
+        float opacity=mix(density,1.,smoothstep(.9,.97,density));
+        float nearTitle=1.-smoothstep(.91,1.15,titleRadius(gl_FragCoord.xy));
+        nearTitle*=smoothstep(portal.x,portal.x+.03,uv.x);
+        float coverage=mix(front.a,opacity,nearTitle);
+        sky=mix(sky,composite,titlePass);
+        front=mix(front,vec4(composite.rgb,1.)*coverage,titlePass);
+    }
+    color=layer==1 ? front : sky;
     // Night: no part of the frame may run brighter than a grey-blue 0.6, so
     // flying through the hero cloud is a dim fog, not a flash. min() scales
     // only what exceeds the cap, so nothing switches at the limit.
@@ -763,7 +796,7 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
     gl.enableVertexAttribArray(attribute);
     gl.vertexAttribPointer(attribute, 2, gl.FLOAT, false, 0, 0);
     const opticalUniformNames=["gleamLead","gleam","gleamProgress","gleamHead","gleamOffset","gleamTail","gleamStretch","gleamFree","gleamTime","gleamPixel","gleamGlint","beamCenter","beamScale","beamRotation","spectralRays[0]"];
-    const uniforms = Object.fromEntries(["resolution","center","scale","rotation","time","seed","strength","formation","steps","flash","flashAt",...opticalUniformNames].map(n => [n,gl.getUniformLocation(program,n)]));
+    const uniforms = Object.fromEntries(["resolution","center","scale","rotation","time","seed","strength","formation","steps","flash","flashAt","titleDepth","titleBounds",...opticalUniformNames].map(n => [n,gl.getUniformLocation(program,n)]));
     const texture = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_3D, texture);
     // Seeded noise makes visual checks repeatable and avoids a new sky per visit.
@@ -776,23 +809,28 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
     for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T,gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D,axis,gl.REPEAT);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-    // Clouds render into an offscreen texture (unit 1); the chromatic pass
-    // resamples it onto the canvas. Sized in resize().
-    const sceneTexture = gl.createTexture();
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D,sceneTexture);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-    gl.activeTexture(gl.TEXTURE0);
     const sceneBuffer = gl.createFramebuffer();
     gl.bindFramebuffer(gl.FRAMEBUFFER,sceneBuffer);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,sceneTexture,0);
+    const attachTexture = (unit: number, attachment: number) => {
+        const target = gl.createTexture();
+        gl.activeTexture(unit);
+        gl.bindTexture(gl.TEXTURE_2D,target);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER,attachment,gl.TEXTURE_2D,target,0);
+        return target;
+    };
+    const sceneTexture = attachTexture(gl.TEXTURE1,gl.COLOR_ATTACHMENT0);
+    // The hero burst owns unit 2. Only the About crossing writes this extra channel.
+    const titleTexture = attachTexture(gl.TEXTURE3,gl.COLOR_ATTACHMENT1);
+    gl.activeTexture(gl.TEXTURE0);
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
-    const chromaticUniforms = Object.fromEntries(["scene","resolution","pointer","progress","cover","coverAmount","layer","nightCap","fog","skyTint","skyTime","frontLead","portal","lenses[0]","lensPower[0]","lensDim[0]",...opticalUniformNames].map(n => [n,gl.getUniformLocation(chromaticProgram,n)]));
+    const chromaticUniforms = Object.fromEntries(["scene","titleCover","titleBounds","titlePass","resolution","pointer","progress","cover","coverAmount","layer","nightCap","fog","skyTint","skyTime","frontLead","portal","lenses[0]","lensPower[0]","lensDim[0]",...opticalUniformNames].map(n => [n,gl.getUniformLocation(chromaticProgram,n)]));
     gl.useProgram(chromaticProgram);
     gl.uniform1i(chromaticUniforms.scene,1);
+    gl.uniform1i(chromaticUniforms.titleCover,3);
     // The clear-space haze reads the clouds' noise volume, already on unit 0.
     gl.uniform1i(gl.getUniformLocation(chromaticProgram,"noiseVolume"),0);
     gl.useProgram(program);
@@ -849,6 +887,8 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
         gl.viewport(0,0,canvas.width,canvas.height);
         gl.activeTexture(gl.TEXTURE1);
         gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,canvas.width,canvas.height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+        gl.activeTexture(gl.TEXTURE3);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,canvas.width,canvas.height,0,gl.RED,gl.UNSIGNED_BYTE,null);
         gl.activeTexture(gl.TEXTURE0);
         if(foreground) { foreground.width=canvas.width; foreground.height=canvas.height; }
         const sidebar=document.getElementById("sidebar")?.getBoundingClientRect();
@@ -868,6 +908,8 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
         spots:[[0,0,0],[0,0,0]],seed:9157};
     const stormRandom=()=> { storm.seed=(Math.imul(storm.seed,1664525)+1013904223)|0; return (storm.seed>>>8)/16777216; };
     const about=document.getElementById("about");
+    const aboutTitle=about?.querySelector<HTMLElement>("#bio-title .letters");
+    const titleBounds=new Float32Array(4);
     const intro=about?.querySelector<HTMLElement>("[data-lens]");
     const lensElements=Array.from(document.querySelectorAll<HTMLElement>("[data-lens]"));
     const contactPanel=document.querySelector<HTMLElement>(".contact-panel");
@@ -908,11 +950,19 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
         const passed=Math.max(0,Math.min(total,-box.top));
         return {passed:passed/height,ahead:(total-passed)/height};
     };
-    const render = (now: number) => {
+    const render = (now: number, initial=false) => {
         if(disposed) return;
-        frame=requestAnimationFrame(render);
+        if(!initial) frame=requestAnimationFrame(render);
+        if(document.hidden) return;
+        const pageScroll=window.scrollY;
+        const motion=!reduced.matches;
+        const idleAnimate=desktop.matches && motion;
+        const aboutTop=about ? about.getBoundingClientRect().top/height : Infinity;
+        const titlePass=idleAnimate && aboutTitle ? smooth((aboutTop-.06)/.09)*smooth((1-aboutTop)/.1) : 0;
+        // The DOM moves every scroll frame. Throttling its cover exposes straight strips of type.
+        const titleMoving=titlePass>0 && pageScroll!==previousPageScroll;
         const frameInterval=1000/(desktop.matches ? 30 : 24);
-        if(document.hidden || (last!==0 && now-last<frameInterval)) return;
+        if(!titleMoving && last!==0 && now-last<frameInterval) return;
         // iOS rubber-band scrolling can report a negative scrollY above the
         // document. Keep that region pinned to the hero's initial state;
         // fractional powers of a negative progress otherwise become NaN and
@@ -920,8 +970,6 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
         const workHold=pinHold(projects), indexHold=pinHold(listingEl);
         const scroll=reduced.matches ? 0
             : Math.max(0,window.scrollY/height-workHold.passed-indexHold.passed);
-        const motion=!reduced.matches;
-        const idleAnimate=desktop.matches && motion;
         const step=last ? Math.min((now-last)/1000,.1) : 0;
         // Quick to rise, slow to settle, so the split never snaps on or off.
         const approach=(value: number, target: number)=>
@@ -944,7 +992,6 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
         // Reduced motion freezes the weather, but the lenses still follow
         // their text down the page: only a page scroll redraws (the frozen
         // clouds are resampled, not ray-marched again).
-        const pageScroll=window.scrollY;
         if(!motion && scroll===previousScroll && pageScroll===previousPageScroll
             && gleamLead===leadInUse && last!==0) return;
         previousPageScroll=pageScroll;
@@ -952,7 +999,8 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
         // it only resamples the cached clouds instead of ray-marching again.
         // Aim the split at the open sky alongside the introduction. Keep
         // the launch inside the first cloud's lifetime, even on short screens.
-        const aboutAt=about ? scroll+about.getBoundingClientRect().top/height+indexHold.passed-workHold.ahead : 3;
+        const aboutAt=about ? scroll+aboutTop+indexHold.passed-workHold.ahead : 3;
+        const titleBox=titlePass>0 ? aboutTitle?.getBoundingClientRect() : null;
         const cloudReady=heroHold+(desktop.matches ? 1.35 : 1.6);
         const prismAt=Math.max(cloudReady+RUN_IN,Math.min(aboutAt-.85,2.5));
         const runInStart=prismAt-RUN_IN;
@@ -1039,7 +1087,15 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
             lensPowers[lensCount++]=power;
         }
         gl.bindFramebuffer(gl.FRAMEBUFFER,sceneBuffer);
+        gl.drawBuffers(titleBox ? [gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1] : [gl.COLOR_ATTACHMENT0]);
         gl.useProgram(program);
+        if(titleBox) {
+            titleBounds.set([(titleBox.left+titleBox.width/2)*pixel,canvas.height-(titleBox.top+titleBox.height/2)*pixel,
+                titleBox.width/2*pixel,titleBox.height/2*pixel]);
+            gl.uniform4fv(uniforms.titleBounds,titleBounds);
+        }
+        // The title travels from behind the storm cloud to clear air before the section pins.
+        gl.uniform1f(uniforms.titleDepth,titleBox ? 4+5.4*smooth((aboutTop-.06)/.57) : 0);
         gl.enable(gl.BLEND);
         gl.uniform2f(uniforms.resolution,canvas.width,canvas.height);
         gl.uniform1i(uniforms.steps,desktop.matches?64:32);
@@ -1246,6 +1302,8 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
         gl.disable(gl.BLEND);
         gl.bindFramebuffer(gl.FRAMEBUFFER,null);
         gl.useProgram(chromaticProgram);
+        gl.uniform1f(chromaticUniforms.titlePass,titlePass);
+        if(titleBox) gl.uniform4fv(chromaticUniforms.titleBounds,titleBounds);
         gl.uniform2f(chromaticUniforms.resolution,canvas.width,canvas.height);
         gl.uniform2f(chromaticUniforms.pointer,chroma.x,chroma.y);
         gl.uniform1f(chromaticUniforms.progress,chroma.progress);
@@ -1280,7 +1338,7 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
         gl.uniform4fv(chromaticUniforms["lenses[0]"],lensRects);
         gl.uniform1fv(chromaticUniforms["lensPower[0]"],lensPowers);
         gl.uniform1fv(chromaticUniforms["lensDim[0]"],lensDims);
-        const covering=cover.amount>.01;
+        const covering=cover.amount>.01 || titlePass>0;
         if(covering && foreground && frontContext) {
             // Draw the lifted copy, hand it to the front canvas, then draw
             // the whole sky behind the page. The copy over the sky thickens
@@ -1364,7 +1422,9 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
         cancelAnimationFrame(frame);
     };
     document.documentElement.setAttribute("data-cloud-light","");
-    resize();render(performance.now());
+    resize();render(performance.now(),true);
+    // Let the page-load handlers register Lenis first so we measure after its scroll update.
+    const start=window.setTimeout(()=>{frame=requestAnimationFrame(render);},0);
     window.addEventListener("resize",resize);
     window.addEventListener("pointermove",pointerMove,{passive:true});
     document.documentElement.addEventListener("pointerleave",pointerGone);
@@ -1372,7 +1432,7 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
     reduced.addEventListener("change",reset);
     canvas.addEventListener("webglcontextlost",lost);
     return () => {
-        disposed=true;cancelAnimationFrame(frame);
+        disposed=true;clearTimeout(start);cancelAnimationFrame(frame);
         document.documentElement.removeAttribute("data-cloud-light");
         window.removeEventListener("resize",resize);
         window.removeEventListener("pointermove",pointerMove);
@@ -1382,7 +1442,7 @@ export function mountClouds(canvas: HTMLCanvasElement, foreground: HTMLCanvasEle
         // Lost-context resources are already invalid, including after restoration.
         if (!contextLost) {
             gl.deleteTexture(texture);gl.deleteBuffer(buffer);
-            gl.deleteTexture(sceneTexture);gl.deleteFramebuffer(sceneBuffer);
+            gl.deleteTexture(sceneTexture);gl.deleteTexture(titleTexture);gl.deleteFramebuffer(sceneBuffer);
             gl.deleteBuffer(skyBuffer);if(skyFence) gl.deleteSync(skyFence);
             burst?.dispose();
             shaders.forEach(s=>gl.deleteShader(s));programs.forEach(p=>gl.deleteProgram(p));
