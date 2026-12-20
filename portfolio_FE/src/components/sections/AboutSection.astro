@@ -3,23 +3,25 @@ import BlockTitle from "./BlockTitle.astro";
 const chapters = [
     {
         title: "IMRSV Music",
+        role: "Software Developer & Mastering Engineer",
+        subtitle: "Head of Technology",
         paragraphs: [
-            "As Head of Technology at IMRSV Music, I design the studio’s IT systems, run our local servers and build tools in Kotlin.",
-            "One of my tools uses AI to draft our weekly reports. I’m now designing a server to run models locally.",
+            "At IMRSV Music I master the releases, and I also run the studio’s technology. I build internal tools in Kotlin, test-first, that take over production work people used to do by hand.",
+            "I run the studio’s servers, including one I’m setting up for local AI inference, and the scheduled jobs on them. One of those jobs drafts our weekly IT report with AI.",
         ],
     },
     {
         title: "Bluetooth",
         paragraphs: [
-            "At Sigma Connectivity I built a test platform for Bluetooth LE and LE Audio.",
-            "Testers write scripts in Lua and run them on Android without rebuilding the app. My Kotlin backend streams results to a browser.",
+            "During my internship at Sigma Connectivity I built a test platform for Bluetooth LE and LE Audio on my own, from architecture to release.",
+            "The Android app explores a device’s GATT services and runs tests that testers write in Lua, so they don’t need a new app release. A Ktor and PostgreSQL backend stores the runs, and a dashboard in the browser follows them live.",
         ],
     },
     {
         title: "Music",
         paragraphs: [
-            "I worked on playback and MIDI systems for live shows with Loreen, Veronica Maggio and Eva Dahlgren.",
-            "My background is in live music. I played drums and was musical director for Benjamin Ingrosso.",
+            "I’ve worked in music since 2009. For Benjamin Ingrosso I was drummer and musical director: I arranged the live show, put the band together, rehearsed it and was the link to production and the label. Much of the job was settling wishes that pulled in different directions, with little time.",
+            "I’ve also toured as MIDI tech and playback engineer for Veronica Maggio, Loreen and Eva Dahlgren. As a mixer I’ve worked with Benjamin Ingrosso, Astrid S, Liam Payne, Erik Hassle, Matt Simons, Vault Boy and many more, with several gold and platinum awards in Sweden and the US.",
         ],
     },
 ];
@@ -36,8 +38,9 @@ const chapters = [
             </div>
             <div class="bio-window" aria-live="polite" aria-atomic="true">
                 <div class="bio-track">
-                    {chapters.map(({title,paragraphs},i) =>
+                    {chapters.map(({title,role,subtitle,paragraphs},i) =>
                         <div id={`bio-${i}`} role="group" aria-label={title} data-passage={i ? "after" : "current"} aria-hidden={i!==0}>
+                            {role && <p class="role">{role}{subtitle && <span>{subtitle}</span>}</p>}
                             {paragraphs.map(text => <p>{text}</p>)}
                         </div>
                     )}
@@ -61,6 +64,9 @@ const chapters = [
     [data-passage=current] {opacity:1;pointer-events:auto;user-select:text;}
     p {font-size:clamp(1.16rem,1.79vw,1.76rem);line-height:1.5;letter-spacing:-.023em;text-wrap:pretty;color:var(--cloud);}
     p+p {margin-top:1.14rem;}
+    p.role {font:570 clamp(.9rem,1.26vw,1.25rem) var(--text-font);letter-spacing:0;color:white;}
+    p.role span {display:block;margin-top:.2rem;font-weight:400;color:#c3cede;}
+    p.role+p {margin-top:.8rem;}
     @media(prefers-reduced-motion:no-preference) {
         button::after {transition:scale .33s ease;}
         [data-passage] {transition:opacity .17s ease,transform .33s ease;}

@@ -22,15 +22,9 @@ const galleries = [
         ],
     },
     {
-        slug: "repoz",
-        title: "repoz",
-        text: "One command checks every local repository. It shows what to pull, what to push and which changes are still on disk.",
-        captions: ["A scan of local repositories, grouped by the action each one needs."],
-    },
-    {
         slug: "stdz",
-        title: "stdz",
-        text: "I built a searchable Kotlin reference for the terminal. Type part of a function name to narrow the list, then open a match for the signature, an example and common mistakes.",
+        title: "codez & stdz",
+        text: "Two terminal dictionaries for things I look up all day. codez explains status and error codes, from HTTP to Bluetooth ATT. stdz is a searchable Kotlin reference: type part of a function name to narrow the list, then open a match for the signature, an example and common mistakes.",
         captions: ["Kotlin functions filtered by search term and category."],
     },
     {

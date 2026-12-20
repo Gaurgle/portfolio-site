@@ -17,7 +17,6 @@ const IMAGE_SIZES: Record<string, readonly [number, number]> = {
     "/pictures/portfolio-2.webp": [1800, 1630],
     "/pictures/portfolio-3.webp": [762, 922],
     "/pictures/release-pipeline.webp": [1600, 928],
-    "/pictures/repoz.webp": [1521, 936],
     "/pictures/stdz.webp": [1521, 936],
     "/pictures/todoz-global.webp": [1604, 1002],
     "/pictures/todoz-local.webp": [1606, 1000],

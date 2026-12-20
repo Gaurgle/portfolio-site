@@ -141,7 +141,7 @@ export const sketchPages: { slug: string; title: string; more?: [heading: string
         ["", "The state lives in a handoff file and on the issue board. Any lead can read them and take over, on another machine too."],
         ["", "The rules run as hooks. A hook blocks a worker that writes outside its ticket, and a push nobody approved."],
         ["", "The lead merges when tests and review pass. Releases wait for me."],
-        ["", "It runs on Claude Code, in about ten repositories so far."],
+        ["", "It runs on Claude Code, in several of my projects."],
     ] },
     { slug: "askz", title: "askz", more: [
         ["", "People in a project ask it things like \"what is blocked?\" or \"which projects are behind?\". It answers from the data we give it and nothing else."],
