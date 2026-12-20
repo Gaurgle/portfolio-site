@@ -95,7 +95,7 @@ export const projects = [
   {
     projectTitle: "Audio Watermarking",
     description:
-      "Hides a signed, encrypted mark in audio so a leaked copy can be traced back to where it came from. The threat model, the robustness requirements and the psychoacoustic tuning are mine. Agenticly built in C++",
+      "Hides a signed, encrypted mark in audio so a leaked copy can be traced back to where it came from. The threat model, the robustness requirements and the psychoacoustic tuning are mine. Agentically built in C++.",
     tags: ["DSP", "Psychoacoustics", "Security", "JUCE / C++"],
     image: ["/pictures/wm-1.webp", "/pictures/wm-2.webp"],
     link: "#",
